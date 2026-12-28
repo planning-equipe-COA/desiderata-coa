@@ -407,7 +407,7 @@
   const addForm = () => `<form id="add"><label for="an">Ajouter une personne hors priorités</label><div class="two"><input id="an" autocapitalize="characters" autocomplete="off" maxlength="40" placeholder="NOM" required><button class="btn">Ajouter</button></div></form>${st.s.people.filter(p => p.hors).map(p => `<p>${esc(p.name)} <button class="btn small" data-act="askremove" data-id="${esc(p.id)}">Retirer</button></p>`).join('')}`;
   const daysForm = () => `<form id="delay"><label for="nd">Délai pour poser, en jours</label><div class="two"><input id="nd" type="number" inputmode="numeric" min="1" max="30" value="${st.s.days || R.DAYS}" required><button class="btn">Enregistrer</button></div></form>`;
   function settings() {
-    return `<h2>Mon nom</h2>${who()}${st.me ? '<div class="acts"><button class="btn small" data-act="lines">Mon roulement</button></div>' : ''}${testCard()}${pushCard()}${shareCard()}<h2>Responsable</h2>${st.admin
+    return `<h2>Mon nom</h2>${who()}${st.me ? '<div class="acts"><button class="btn small" data-act="lines">Mon roulement</button></div>' : ''}${testCard()}${pushCard()}${shareCard()}<h2>Bêta test</h2>${st.admin
       ? `<p>Mode responsable activé : tu peux poser pour les autres, corriger et faire passer un tour.</p>${DEMO ? '' : '<button class="btn small" data-act="lock">Quitter le mode responsable</button>'}${addForm()}${daysForm()}<h2>Remplacer tout le tableau</h2>${pasteBox()}`
       : unlock()}${RULES()}<h2>Équipe</h2><p class="muted">Les congés sont chiffrés avec le code d’équipe avant l’envoi.</p>${DEMO || st.test ? '' : '<div class="acts"><button class="btn small" data-act="sync">Vérifier maintenant</button><button class="btn small" data-act="leave">Oublier le code sur ce téléphone</button></div>'}`;
   }

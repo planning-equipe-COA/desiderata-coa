@@ -28,6 +28,7 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 - **Palette** : 16 couleurs, une seule personne par couleur choisie (`color`), couleur par défaut sinon (`colors`). Utilisée dans Équipe (barres par jour, noms à toucher pour isoler quelqu'un) et dans Tableau.
 - **Équipe** : vue Année par défaut (barres de couleur, toucher un mois pour l'ouvrir) ou Mois. « Changer les couleurs » : le responsable pour tous, les autres pour eux.
 - **Responsable sans être dans la liste** : « Voir les congés de » dans Mes congés (`st.look`, sans toucher à « Je suis »).
+- **Titre « Bêta test »** dans Réglages (ex « Responsable », demandé par Raph) : même partie, même code responsable.
 - **Partager l'appli** (Réglages) : lien et `qr.svg` (`python3 dev/qr.py`), car une appli installée n'a pas le bouton Partager de Safari.
 - **Délai** : 5 jours par défaut (`days`, réglable par le responsable), compté depuis `since`. Jamais de passage automatique : le responsable décide.
 - **Vacances scolaires zone B** : `SCOLAIRE`, source service-public.gouv.fr F31952.
