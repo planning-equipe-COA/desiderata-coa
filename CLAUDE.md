@@ -51,8 +51,8 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 ## Point du 28 déc. 2026
 - Fait : appli complète, testée (règles, gestes, plusieurs téléphones simulés, faux GitHub, relais simulé).
 - À confirmer : deux dates raturées du tableau papier (rangs 3 et 4) ; une seule période par priorité.
-- En ligne (Pages activé), tableau créé par Raph depuis son iPhone. Reste : contrôler les deux dates, donner l'adresse à l'équipe, créer le relais Cloudflare (notifications).
-- Notifications : installation du relais commencée avec Raph sur Mac (28 déc. au soir). À l'activation, l'appli donne le tour en cours au relais (sw desiderata-coa-9).
+- En ligne (Pages activé), tableau créé par Raph depuis son iPhone. Reste : contrôler les deux dates, donner l'adresse à l'équipe, faire activer les notifications par chaque COA, vérifier le premier rappel automatique.
+- Notifications : relais `desiderata-coa-notif` en service (KV `desiderata-subs` lié sous `SUBS`, Cron `0 8 * * *` saisi). Essai reçu sur l'iPhone de Raph le 28 déc. à 22 h 19. À l'activation, l'appli donne le tour en cours au relais (sw desiderata-coa-9). Ne pas toucher aux autres relais du compte (`planning-coa-notif`, `coa-notam`) ni à leurs KV (`planning-coa`, `coa-push`).
 - Congé principal ajouté (sw desiderata-coa-8).
 - Lien Planning PCE fait (sw desiderata-coa-7) : à tester sur iPhone avec de vrais congés posés.
-- Sur Mac : coller `notif/worker.js` dans Cloudflare. Sur iPhone : tester l'appui long, le glisser et la notification en vrai.
+- Sur Mac : rien en attente (recoller `notif/worker.js` seulement s'il change). Sur iPhone : tester l'appui long et le glisser en vrai.
