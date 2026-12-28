@@ -33,5 +33,5 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 ## Point du 28 déc. 2026
 - Fait : appli complète, testée (règles, gestes, plusieurs téléphones simulés, faux GitHub, relais simulé).
 - À confirmer : deux dates raturées du tableau papier (rangs 3 et 4) ; une seule période par priorité.
-- Code envoyé dans le dépôt. Reste : activer Pages (Raph), créer le tableau (code responsable, coller les lignes), puis créer le relais Cloudflare.
+- En ligne (Pages activé), tableau créé par Raph depuis son iPhone. Reste : contrôler les deux dates, donner l'adresse à l'équipe, créer le relais Cloudflare (notifications).
 - Sur Mac : coller `notif/worker.js` dans Cloudflare. Sur iPhone : tester l'appui long, le glisser et la notification en vrai.
