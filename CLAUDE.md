@@ -19,6 +19,7 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 - Titre du formulaire : « Poser les congés » (plus « Poser pour X »), nom et priorité en dessous.
 - Onglet « Mes congés » : vue mois et vue année, état des 5 priorités (posée, à poser, verrouillée avec le nombre de passages restants).
 - Bac à sable : 3 essais A / B / C par personne, `dsd_sand`, sur le téléphone seulement, jamais envoyés. Comparaison des essais, propositions (`suggest` : repos du roulement ÷ CA, jours à 3 COA écartés, 26 CA respectés). « Poser » préremplit le formulaire quand c'est son tour.
+- **Propositions** (`sugBox` / `fillSug`, demandé une 2e fois par Raph car trop cachées) : bloc dépliable dans le formulaire de pose (« Choisir » remplit les dates), dans Mes desiderata et dans le bac à sable (« Essayer »). Roulement obligatoire.
 - Gestes de Planning PCE (`wire`) : toucher, appui long 300 ms puis glisser, geste vif pour changer de mois. Formulaire = une seule période, toujours d'accord avec les champs de dates.
 - Hors priorités : Réglages du responsable, « Ajouter une personne hors priorités » (`add` / `remove`), sans changer les rangs ni le délai. Raph s'y ajoute pour tester (28 déc.).
 - **Mode essai** (`st.test`) : copie du tableau en mémoire, aucune écriture (ni GitHub, ni téléphone, ni relais) ; effacé en quittant ou en rouvrant l'appli.

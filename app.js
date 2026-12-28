@@ -7,7 +7,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const load = k => { try { return localStorage.getItem('dsd_' + k); } catch (e) { return null; } };
   const save = (k, v) => { if (DEMO || st.test) return; try { v == null ? localStorage.removeItem('dsd_' + k) : localStorage.setItem('dsd_' + k, v); } catch (e) { /* stockage plein ou bloqué */ } };
-  const st = { s: null, code: null, token: null, me: null, admin: false, tab: 'tour', busy: false, at: null, ready: false, view: 'mois', part: 'pose', test: false, who: null, look: null, tv: 'an', m: START.slice(0, 7), pm: null, n: 5, mo: '', pre: null };
+  const st = { s: null, code: null, token: null, me: null, admin: false, tab: 'tour', busy: false, at: null, ready: false, view: 'mois', part: 'pose', test: false, sug: false, who: null, look: null, tv: 'an', m: START.slice(0, 7), pm: null, n: 5, mo: '', pre: null };
   if (DEMO) Object.assign(st, { s: DEMO.state, me: DEMO.me, admin: true, code: 'x', ready: true });
   else {
     st.code = load('code'); st.me = load('me'); st.admin = load('admin') === '1';
@@ -195,6 +195,18 @@
     draw();
   }
 
+  // ── Propositions (comme Planning PCE) : dans le formulaire, « Choisir » remplit les dates ; ailleurs, « Essayer » va au bac à sable ──
+  const sugBox = (id, mode) => `<details class="sug" data-id="${esc(id)}" data-mode="${mode}" ${st.sug ? 'open' : ''}><summary>Propositions pour maximiser ${isMe(id) ? 'tes' : 'les'} vacances</summary><div></div></details>`;
+  function fillSug(el) {
+    const id = el.dataset.id, form = el.dataset.mode === 'form', t = !form && st.part === 'sand' ? trial(id) : {}, g = R.suggest(st.s, id, st.n, t, st.mo);
+    const long = d => fr(d, { weekday: 'short', day: 'numeric', month: 'short' });
+    el.lastElementChild.innerHTML = !g ? `<p>Il faut d’abord indiquer le roulement : l’appli s’en sert pour coller les congés aux repos. À mi-temps, ce calcul n’est pas possible.</p><button type="button" class="btn small" data-act="lines" data-id="${esc(id)}">Renseigner le roulement</button>`
+      : `<p class="muted">Le plus de jours de repos à la suite pour le moins de CA. Les jours où 3 COA sont déjà en congé sont écartés.</p><p class="lab">Jours de travail à poser</p>${sel('n', [[1, 1], [3, 3], [5, 5], [10, 10], [15, 15]], st.n)}<label for="mo">Quand</label><select id="mo"><option value="">Toute l’année</option>${MONTHS.map(m => `<option value="${m}" ${m === st.mo ? 'selected' : ''}>${mName(m)}</option>`).join('')}</select>
+      ${g.length ? `<ol class="next">${g.map(x => `<li><span class="grow"><b>${x.len} jours de repos pour ${x.cost} CA</b><br>Libre du ${long(x.from)} au ${long(x.to)}<br><span class="muted">À poser : ${x.a === x.b ? long(x.a) : `${long(x.a)} au ${long(x.b)}`}</span></span><button type="button" class="btn small" data-act="${form ? 'wish' : 'sadd'}" data-a="${x.a}" data-b="${x.b}">${form ? 'Choisir' : 'Essayer'}</button></li>`).join('')}</ol><p class="muted">Estimation d’après ton roulement théorique : à vérifier quand le planning sortira.</p>` : '<p>Aucune proposition ici : trop de collègues déjà en congé, ou plus assez de CA. Essaie moins de jours ou un autre mois.</p>'}`;
+  }
+  const refreshSug = () => document.querySelectorAll('details.sug').forEach(el => { if (el.open) fillSug(el); });
+  document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.sug')) { st.sug = e.target.open; if (st.sug) fillSug(e.target); } }, true);
+
   // ── Formulaire de pose ──
   const wishes = id => { // périodes préparées dans le bac à sable de cette personne
     const seen = {}, l = []; if (sand[id]) sand[id].t.forEach(t => R.runs(t).forEach(r => { const k = r.a + r.b; if (!seen[k]) { seen[k] = 1; l.push(r); } }));
@@ -204,7 +216,7 @@
     <h2>${title}</h2>${t && !e ? `<p class="muted">${esc(nm(id))}, priorité ${t}</p>` : ''}<div class="two"><div><label for="fa">Du</label><input id="fa" type="date" min="${st.s.start}" max="${st.s.end}" value="${e && e.a || (t && st.pre || {}).a || ''}" required></div>
     <div><label for="fb">Au (inclus)</label><input id="fb" type="date" min="${st.s.start}" max="${st.s.end}" value="${e && e.b || (t && st.pre || {}).b || ''}" required></div></div>
     <p class="muted hint">Ou au doigt : touche le premier puis le dernier jour. Appui long puis glisser pour prendre plusieurs jours d’un coup.</p><div class="pick"></div>
-    ${!e && t ? wishes(id) : ''}<label for="ft">Type de jours</label><select id="ft"><option value="">CA, congés annuels</option><option value="1" ${e && e.rc ? 'selected' : ''}>RC, récupérations (non décomptées)</option></select>
+    ${!e && t ? wishes(id) : ''}${!e ? sugBox(id, 'form') : ''}<label for="ft">Type de jours</label><select id="ft"><option value="">CA, congés annuels</option><option value="1" ${e && e.rc ? 'selected' : ''}>RC, récupérations (non décomptées)</option></select>
     ${st.s.people.find(p => p.id === id).line ? '' : `<label for="fc">Nombre de CA décomptés, si tu le connais</label><input id="fc" type="number" inputmode="numeric" min="0" max="60" value="${e && e.ca || ''}">`}
     <div class="info" aria-live="polite"></div><div class="acts"><button class="btn go">Enregistrer</button>${extraBtn || ''}</div></form>`;
   function info(f) {
@@ -365,15 +377,13 @@
     if (try_) h += `<p class="muted">Teste librement : rien n’est envoyé, toi seul vois ces essais, sur ce téléphone.</p>${sel('trial', [[0, 'Essai A'], [1, 'Essai B'], [2, 'Essai C']], b.cur)}`;
     h += counters(id, t) + sel('view', [['mois', 'Mois'], ['an', 'Année']], st.view);
     h += st.view === 'an' ? yearGrid(id, on) : `${try_ ? '<p class="muted hint">Touche un jour pour l’ajouter ou le retirer. Appui long puis glisser pour plusieurs jours.</p>' : ''}<div class="pick" id="myMonth">${monthGrid(id, st.m, on, try_)}</div><p class="muted">Petit chiffre en haut : collègues déjà en congé. Lettre : ton roulement prévu. ${LEGEND}</p>`;
-    if (!try_) return h + status(id) + palette(id);
+    if (!try_) return h + status(id) + sugBox(id, 'sand') + palette(id);
+    h += sugBox(id, 'sand');
     const q = trialStats(id, t);
     h += `<h2>Périodes de l’essai ${'ABC'[b.cur]}</h2>${q.l.length ? `<ol class="next">${q.l.map(r => { const k = R.count(st.s, id, r.a, r.b), x = R.stretch(st.s, id, r.a, r.b, t), v = R.overlap(st.s, r.a, r.b, id).max;
       return `<li><span class="grow"><b>${short(r.a)} au ${short(r.b)}</b><br><span class="muted">${k ? `${k.n} CA${k.tn ? ', tombée de nuit incluse' : ''}, ${x.n} jours d’affilée (${short(x.a)} au ${short(x.b)})` : R.span(r.a, r.b) + ' jours de date à date'}</span>${v >= R.COA_MAX ? `<br><span class="warn">Déjà ${v} COA en congé</span>` : ''}</span>${turn ? `<button class="btn go small" data-act="use" data-a="${r.a}" data-b="${r.b}">Poser</button>` : ''}<button class="btn small" data-act="sdel" data-a="${r.a}" data-b="${r.b}" aria-label="Retirer du ${short(r.a)} au ${short(r.b)}">Retirer</button></li>`; }).join('')}</ol><div class="acts"><button class="btn small" data-act="sclear">Vider l’essai</button></div>` : '<p>Aucun jour pour l’instant. Touche le calendrier ou prends une proposition.</p>'}`;
     const all = b.t.map(x => trialStats(id, x));
     if (all.filter(x => x.l.length).length > 1) h += `<h2>Comparer mes essais</h2><table class="cmp"><thead><tr><th>Essai</th><th>CA</th><th>Plus long repos</th><th>Jours à 3 COA</th></tr></thead><tbody>${all.map((x, i) => `<tr><th scope="row">${'ABC'[i]}</th><td>${x.ca === null ? '?' : x.ca}</td><td>${x.best} j</td><td class="${x.z ? 'warn' : ''}">${x.z}</td></tr>`).join('')}</tbody></table>`;
-    const g = R.suggest(st.s, id, st.n, t, st.mo);
-    if (g) h += `<h2>Propositions</h2><p class="muted">Le plus de repos pour le moins de CA, sans les jours où 3 COA sont déjà en congé.</p><label>Vacations à poser</label>${sel('n', [[3, 3], [5, 5], [10, 10], [15, 15]], st.n)}<label for="mo">Quand</label><select id="mo"><option value="">Toute l’année</option>${MONTHS.map(m => `<option value="${m}" ${m === st.mo ? 'selected' : ''}>${mName(m)}</option>`).join('')}</select>
-      ${g.length ? `<ol class="next">${g.map(x => `<li><span class="grow"><b>${x.len} jours d’affilée pour ${x.cost} CA</b><br><span class="muted">Libre du ${short(x.from)} au ${short(x.to)}. À poser : ${short(x.a)} au ${short(x.b)}</span></span><button class="btn small" data-act="sadd" data-a="${x.a}" data-b="${x.b}">Essayer</button></li>`).join('')}</ol>` : '<p>Aucune proposition possible ici : trop de collègues déjà en congé, ou plus assez de CA.</p>'}`;
     return h;
   }
   // Mes desiderata s'ouvre sur le mois de la première période posée
@@ -425,23 +435,23 @@
     const sc = m.querySelector('.scroll'), x = sc ? sc.scrollLeft : 0;
     m.innerHTML = { tour, moi, table, cal, set: settings }[st.tab]();
     const s2 = m.querySelector('.scroll'); if (s2) s2.scrollLeft = x;
-    wireAll(m);
+    wireAll(m); refreshSug();
   }
 
   // ── Actions ──
   $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { st.tab = b.dataset.tab; st.pre = null; if (st.tab === 'moi') showMine(); render(); if (scrollY > $('top').offsetHeight) scrollTo(0, $('top').offsetHeight); } });
-  document.addEventListener('change', e => { if (e.target.id === 'me') { st.me = e.target.value || null; save('me', st.me); showMine(); render(); resub(); } if (e.target.id === 'look') { st.look = e.target.value || null; showMine(); render(); } if (e.target.id === 'pc') { st.pc = e.target.value; colorDlg(); } if (e.target.id === 'mo') { st.mo = e.target.value; render(); } });
+  document.addEventListener('change', e => { if (e.target.id === 'me') { st.me = e.target.value || null; save('me', st.me); showMine(); render(); resub(); } if (e.target.id === 'look') { st.look = e.target.value || null; showMine(); render(); } if (e.target.id === 'pc') { st.pc = e.target.value; colorDlg(); } if (e.target.id === 'mo') { st.mo = e.target.value; refreshSug(); } });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const d = b.dataset, t = +d.t, c = st.s && R.current(st.s);
     const go = tab => { st.tab = tab; render(); scrollTo(0, 0); };
     const act = {
-      part: () => { st.part = d.v; if (d.v === 'pose') showMine(); render(); }, view: () => { st.view = d.v; render(); }, n: () => { st.n = +d.v; render(); },
+      part: () => { st.part = d.v; if (d.v === 'pose') showMine(); render(); }, view: () => { st.view = d.v; render(); }, n: () => { st.n = +d.v; refreshSug(); },
       trial: () => { box(seen()).cur = +d.v; keepSand(); render(); },
       goto: () => { st.m = d.m; st.view = 'mois'; render(); },
       who: () => { st.who = st.who === d.id ? null : d.id; const y = scrollY; render(); scrollTo(0, y); },
       color: () => send({ type: 'color', id: d.id, color: +d.v }, 'Couleur enregistrée.'),
-      lines: () => lines(st.tab === 'moi' ? seen() : st.me),
+      lines: () => lines(d.id || (st.tab === 'moi' ? seen() : st.me)),
       tv: () => { st.tv = d.v; render(); }, tgoto: () => { st.tv = 'mois'; render(); document.querySelector(`[data-month="${d.m}"]`).scrollIntoView(); },
       colors: () => { st.pc = st.pc || seen() || st.s.people[0].id; colorDlg(); }, line: () => send({ type: 'line', id: d.id, line: +d.v }, 'Roulement enregistré.'),
       pushon: async () => { b.disabled = true; try { await enablePush(); toast('Notifications activées, un essai arrive.'); render(); } catch (x) { b.disabled = false; toast(x.message === 'refus' ? 'Notifications refusées.' : 'Le relais de notifications ne répond pas encore.'); } },
@@ -456,8 +466,8 @@
       },
       totour: () => go('tour'),
       use: () => { st.pre = { a: d.a, b: d.b }; go('tour'); },
-      wish: () => b.closest('form').put(d.a, d.b),
-      sadd: () => { setDays(seen(), d.a, d.b, true); st.m = d.a.slice(0, 7); st.view = 'mois'; render(); $('myMonth').scrollIntoView({ block: 'center' }); toast('Ajouté à ton essai.'); },
+      wish: () => { const f = b.closest('form'); f.put(d.a, d.b); f.scrollIntoView({ block: 'start' }); toast('Dates remplies : vérifie, puis touche « Enregistrer ».'); },
+      sadd: () => { st.part = 'sand'; setDays(seen(), d.a, d.b, true); st.m = d.a.slice(0, 7); st.view = 'mois'; render(); $('myMonth').scrollIntoView({ block: 'center' }); toast('Ajouté à ton essai.'); },
       sdel: () => { setDays(seen(), d.a, d.b, false); render(); },
       sclear: () => { const x = box(seen()); x.t[x.cur] = {}; keepSand(); render(); },
       setup: () => send({ type: 'setup', state: st.draft, replace: 1 }, 'Tableau enregistré.').then(ok => { if (ok) { st.tab = 'table'; render(); } }),
