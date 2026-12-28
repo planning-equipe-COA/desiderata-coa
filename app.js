@@ -28,7 +28,7 @@
   const isMe = id => st.me === id;
   const can = id => st.admin || isMe(id);
   const ERR = {
-    tour: 'Ce n’est plus ce tour : le tableau vient de changer. Vérifie à qui c’est.', suivant: 'La personne suivante a déjà posé. Demande au responsable.',
+    tour: 'Ce n’est plus ce tour : le tableau vient de changer. Vérifie à qui c’est.', 'son-tour': 'Tu peux modifier tes dates seulement pendant ton tour.',
     dates: 'Indique une date de début et une date de fin.', ordre: 'La fin est avant le début.', 'hors-periode': 'Les dates doivent aller du 1er mai 2027 au 30 avril 2028.',
     couleur: 'Cette couleur vient d’être prise. Choisis-en une autre.', delai: 'Le délai doit être de 1 à 30 jours.',
     deja: 'Cette personne a déjà posé des jours dans cette période.', code: 'Code d’équipe incorrect.', cle: 'GitHub refuse la clé de l’équipe. Préviens le responsable.',
@@ -190,11 +190,12 @@
   function wireForm(f) {
     const el = f.querySelector('.pick'), A = f.querySelector('#fa'), B = f.querySelector('#fb'), id = f.dataset.id;
     const draw = () => { el.innerHTML = monthGrid(id, st.pm, d => A.value && B.value && A.value <= d && d <= B.value, true); info(f); };
-    const put = (a, b) => { const own = R.mine(st.s, id); A.value = a; B.value = b; draw(); if (a) for (let d = a; d <= b; d = R.addDays(d, 1)) if (own[d] && f.dataset.type !== 'edit') { toast('Attention : des jours sont déjà posés dans cette période.'); break; } };
+    const put = (a, b) => { const own = R.mine(st.s, id); A.value = a; B.value = b; if (f.unconfirm) f.unconfirm(); draw(); if (a) for (let d = a; d <= b; d = R.addDays(d, 1)) if (own[d] && !/edit/.test(f.dataset.type)) { toast('Attention : des jours sont déjà posés dans cette période.'); break; } };
     f.put = (a, b) => { st.pm = a.slice(0, 7); put(a, b); };
     if (A.value) st.pm = A.value.slice(0, 7); else st.pm = st.pm || START.slice(0, 7);
     wire(el, { tap: d => put(...R.tap(A.value, B.value, d)), range: put, month: n => { st.pm = shiftMonth(st.pm, n); draw(); } });
-    f.addEventListener('change', e => { if (e.target === A && MONTHS.includes(A.value.slice(0, 7))) st.pm = A.value.slice(0, 7); if (e.target !== f) draw(); });
+    f.unconfirm = () => unconfirm(f);
+    f.addEventListener('change', e => { unconfirm(f); if (e.target === A && MONTHS.includes(A.value.slice(0, 7))) st.pm = A.value.slice(0, 7); if (e.target !== f) draw(); });
     draw();
   }
 
@@ -215,7 +216,7 @@
     const seen = {}, l = []; if (sand[id]) sand[id].t.forEach(t => R.runs(t).forEach(r => { const k = r.a + r.b; if (!seen[k]) { seen[k] = 1; l.push(r); } }));
     return l.length ? `<p class="lab">Reprendre du bac à sable</p><div class="chips">${l.map(r => `<button type="button" class="btn small" data-act="wish" data-a="${r.a}" data-b="${r.b}">${short(r.a)} au ${short(r.b)}</button>`).join('')}</div>` : '';
   };
-  const poseForm = (id, t, title, e, extraBtn) => `<form class="pose" data-id="${esc(id)}" data-t="${t}" data-type="${e ? 'edit' : t ? 'pose' : 'extra'}">
+  const poseForm = (id, t, title, e, extraBtn, type) => `<form class="pose" data-id="${esc(id)}" data-t="${t}" data-type="${type || (e ? 'edit' : t ? 'pose' : 'extra')}">
     <h2>${title}</h2>${t && !e ? `<p class="muted">${esc(nm(id))}, priorité ${t}</p>` : ''}<div class="two"><div><label for="fa">Du</label><input id="fa" type="date" min="${st.s.start}" max="${st.s.end}" value="${e && e.a || (t && st.pre || {}).a || ''}" required></div>
     <div><label for="fb">Au (inclus)</label><input id="fb" type="date" min="${st.s.start}" max="${st.s.end}" value="${e && e.b || (t && st.pre || {}).b || ''}" required></div></div>
     <p class="muted hint">Ou au doigt : touche le premier puis le dernier jour. Appui long puis glisser pour prendre plusieurs jours d’un coup.</p><div class="pick"></div>
@@ -228,7 +229,7 @@
     if (b < a) { o.innerHTML = '<span class="warn">La fin est avant le début.</span>'; return; }
     if (a < st.s.start || b > st.s.end) { o.innerHTML = `<span class="warn">${ERR['hors-periode']}</span>`; return; }
     const v = R.overlap(st.s, a, b, f.dataset.id), n = R.span(a, b);
-    const id = f.dataset.id, rc = !!f.querySelector('#ft').value, k = R.count(st.s, id, a, b), old = f.dataset.type === 'edit' ? R.find(st.s, +f.dataset.t, id) : null, tot = R.totals(st.s, id, old);
+    const id = f.dataset.id, rc = !!f.querySelector('#ft').value, k = R.count(st.s, id, a, b), old = /edit/.test(f.dataset.type) ? R.find(st.s, +f.dataset.t, id) : null, tot = R.totals(st.s, id, old);
     let ca = '';
     if (rc) ca = ' RC : non décomptées des CA.';
     else if (k) {
@@ -239,12 +240,22 @@
       ? ` <span class="${v.max >= R.COA_MAX ? 'warn' : ''}">Jusqu’à ${v.max} collègue${v.max > 1 ? 's' : ''} déjà en congé le même jour${v.max >= R.COA_MAX ? ' (repère : 3 COA)' : ''} :</span><ul>${v.list.map(e => `<li>${esc(nm(e.id))}, ${per(e)}</li>`).join('')}</ul>`
       : ' Personne d’autre n’a posé sur ces dates.');
   }
-  document.addEventListener('input', e => { const f = e.target.closest('form.pose[data-id]'); if (!f) return; if (e.target.id === 'fa' && !f.querySelector('#fb').value) f.querySelector('#fb').value = e.target.value; info(f); });
+  const unconfirm = f => { if (!f.dataset.ok) return; delete f.dataset.ok; f.querySelector('.go').textContent = 'Enregistrer'; const n = f.querySelector('.confirm'); if (n) n.remove(); };
+  document.addEventListener('input', e => { const f = e.target.closest('form.pose[data-id]'); if (!f) return; unconfirm(f); if (e.target.id === 'fa' && !f.querySelector('#fb').value) f.querySelector('#fb').value = e.target.value; info(f); });
   document.addEventListener('submit', async e => {
     e.preventDefault(); const f = e.target;
     if (f.matches('form.pose[data-id]')) {
-      const b = f.querySelector('.go'); b.disabled = true;
-      await send({ type: f.dataset.type, t: +f.dataset.t, id: f.dataset.id, a: f.querySelector('#fa').value, b: f.querySelector('#fb').value, rc: f.querySelector('#ft').value ? 1 : 0, ca: f.querySelector('#fc') ? +f.querySelector('#fc').value : 0 }, 'Congés enregistrés.');
+      const b = f.querySelector('.go');
+      if (!f.dataset.ok) { // 1er appui : récapitulatif, 2e appui : enregistrement
+        const a = f.querySelector('#fa').value, z = f.querySelector('#fb').value;
+        if (!a || !z || z < a) { info(f); return; }
+        f.dataset.ok = '1'; b.textContent = `Confirmer du ${short(a)} au ${short(z)}`;
+        const n = f.querySelector('.confirm') || f.querySelector('.acts').insertAdjacentElement('beforebegin', Object.assign(document.createElement('p'), { className: 'confirm' }));
+        n.textContent = f.dataset.type === 'pose' ? 'Vérifie bien : ensuite, tu ne pourras changer ces dates qu’à ton prochain tour.' : 'Vérifie les dates, puis confirme.';
+        return;
+      }
+      b.disabled = true;
+      await send({ type: f.dataset.type, t: +f.dataset.t, id: f.dataset.id, a: f.querySelector('#fa').value, b: f.querySelector('#fb').value, rc: f.querySelector('#ft').value ? 1 : 0, ca: f.querySelector('#fc') ? +f.querySelector('#fc').value : 0 }, f.dataset.type === 'myedit' ? 'Dates modifiées. Le tour reste à toi.' : 'Congés enregistrés.');
       if (b.isConnected) b.disabled = false;
     } else if (f.id === 'join') {
       const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Vérification…';
@@ -297,11 +308,18 @@
       const seq = R.upcoming(s, 999), i = seq.findIndex(x => x.id === st.me), hors = (s.people.find(p => p.id === st.me) || {}).hors;
       h += `<h2>Et toi ?</h2><p>${hors ? 'Tu es hors priorités : tu poseras quand les 5 tours seront finis.' : i < 0 ? 'Tu as posé toutes tes priorités.' : `Encore <b>${i} personne${i > 1 ? 's' : ''}</b> avant ta priorité ${seq[i].t}.`}</p>`;
     }
+    if (c && can(c.id)) h += mineToEdit(c.id);
     const l = R.last(s);
-    if (l && can(l.id)) h += `<p>Dernier passage : <b>${esc(nm(l.id))}</b>, ${per(l)}.</p><button class="btn small" data-act="clear" data-t="${l.t}" data-id="${esc(l.id)}">Annuler ce passage</button>`;
+    if (l && st.admin) h += `<p>Dernier passage : <b>${esc(nm(l.id))}</b>, ${per(l)}.</p><button class="btn small" data-act="clear" data-t="${l.t}" data-id="${esc(l.id)}">Annuler ce passage</button>`;
     if (c) h += `<h2>Les suivants</h2><ol class="next">${R.upcoming(s, 7).slice(1).map(x => `<li><span class="rk" style="--c:${COL(x.t)}">${R.rank(s, x.id, x.t)}</span><span><b>${esc(nm(x.id))}</b><br><span class="muted">Priorité ${x.t}</span></span></li>`).join('')}</ol>
       ${DEMO || st.test ? '' : '<div class="acts"><button class="btn" data-act="share">Prévenir la personne dont c’est le tour</button></div>'}`;
     return h;
+  }
+  // Pendant son tour : changer les dates d'une priorité déjà posée, ou revenir aux dates d'avant (Raph, 28 déc. 2026)
+  function mineToEdit(id) {
+    const c = R.current(st.s), l = st.s.entries.filter(e => e.id === id && !e.pass && !(c && c.t === e.t)).sort((x, y) => x.t - y.t);
+    if (!l.length) return '';
+    return `<h2>Mes priorités déjà posées</h2><p class="muted">Pendant ton tour, tu peux encore changer leurs dates. Après, elles ne bougent plus jusqu’à ton prochain tour.</p><ol class="next">${l.map(e => `<li><span class="rk" style="--c:${COL(e.t)}">${e.t}</span><span class="grow"><b>${per(e)}</b>${e.prev ? `<br><span class="muted">Avant : ${per(e.prev)}</span>` : ''}</span><button type="button" class="btn small" data-act="myedit" data-t="${e.t}" data-id="${esc(id)}">Modifier</button>${e.prev ? `<button type="button" class="btn small" data-act="myback" data-t="${e.t}" data-id="${esc(id)}">Revenir avant</button>` : ''}</li>`).join('')}</ol>`;
   }
   const who = () => `<label for="me">Je suis</label><select id="me"><option value="">Choisir mon nom</option>${st.s.people.map(p => `<option value="${esc(p.id)}" ${isMe(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
   const extras = id => (st.s.extras || []).filter(e => e.id === id);
@@ -353,7 +371,8 @@
     const s = st.s, c = R.current(s), up = R.upcoming(s, 999);
     return `<h2>Mes 5 priorités</h2><ol class="next">${[1, 2, 3, 4, 5].map(t => {
       const e = R.find(s, t, id), i = up.findIndex(x => x.t === t && x.id === id), now = c && c.t === t && c.id === id;
-      return `<li class="${e || now ? '' : 'lock'}"><span class="rk" style="--c:${COL(t)}">${t}</span><span><b>${e ? per(e) : now ? 'C’est à toi de poser' : 'Verrouillée'}</b><br><span class="muted">${e ? 'Priorité ' + t + ' enregistrée' : now ? 'Priorité ' + t : `Priorité ${t}, encore ${i} passage${i > 1 ? 's' : ''} avant`}</span></span>${now ? '<button class="btn go small" data-act="totour">Poser</button>' : ''}</li>`;
+      const mod = e && !e.pass && c && c.id === id && can(id);
+      return `<li class="${e || now ? '' : 'lock'}"><span class="rk" style="--c:${COL(t)}">${t}</span><span class="grow"><b>${e ? per(e) : now ? 'C’est à toi de poser' : 'Verrouillée'}</b><br><span class="muted">${e ? 'Priorité ' + t + ' enregistrée' + (e.prev ? `, avant : ${per(e.prev)}` : '') : now ? 'Priorité ' + t : `Priorité ${t}, encore ${i} passage${i > 1 ? 's' : ''} avant`}</span></span>${now ? '<button class="btn go small" data-act="totour">Poser</button>' : ''}${mod ? `<button type="button" class="btn small" data-act="myedit" data-t="${t}" data-id="${esc(id)}">Modifier</button>` : ''}</li>`;
     }).join('')}</ol>`;
   }
   // Palette : chacun sa couleur, celles des autres sont marquées prises
@@ -418,7 +437,7 @@
     const v = s && !s.entries.some(e => e.t > 1) ? s.people.map(p => { const e = R.find(s, 1, p.id), l = p.line ? ` [L${p.line}]` : ''; return p.hors ? `HORS ; ${p.name}${l}` : e && !e.pass ? `${p.name}${l} ; ${dmy(e.a)} ; ${dmy(e.b)}` : p.name + l; }).join('\n') : '';
     return `<form id="paste"><label for="txt">Un nom par ligne, dans l’ordre des rangs</label><textarea id="txt" spellcheck="false" placeholder="NOM ; 07/08/2027 ; 22/08/2027&#10;NOM SANS DATE&#10;HORS ; NOM">${esc(v)}</textarea><div class="acts"><button class="btn go">Vérifier</button></div></form>`;
   }
-  const RULES = () => `<h2>Règles</h2><ul><li>5 priorités. L’ordre s’inverse aux priorités 2 et 4. La priorité 2 commence quand tout le monde a passé la première.</li><li>26 CA par année civile. Les repos et les RC ne sont pas décomptés.</li><li>Une tombée de nuit qui suit des congés en fait partie.</li><li>3 COA en congé le même jour : l’appli prévient, elle ne bloque pas.</li><li>Congé principal : au moins 2 semaines d’affilée, du lundi au dimanche de la semaine suivante, entre le 1er mai et le 31 octobre. Les repos (R, RF, ATT) en font partie et ne sont pas décomptés. L’appli indique s’il est posé, sans bloquer.</li><li>Délai pour poser : ${st.s ? st.s.days || R.DAYS : R.DAYS} jours. Une fois dépassé, le responsable décide de faire passer le tour.</li></ul><p class="muted">Le décompte est une estimation d’après le roulement de 14 semaines. Les CA posés avant mai 2027 n’y figurent pas.</p>`;
+  const RULES = () => `<h2>Règles</h2><ul><li>5 priorités. L’ordre s’inverse aux priorités 2 et 4. La priorité 2 commence quand tout le monde a passé la première.</li><li>26 CA par année civile. Les repos et les RC ne sont pas décomptés.</li><li>Une tombée de nuit qui suit des congés en fait partie.</li><li>3 COA en congé le même jour : l’appli prévient, elle ne bloque pas.</li><li>Tes dates déjà posées ne se changent que pendant ton tour : personne ne touche à celles des autres. Les dates d’avant restent gardées, tu peux y revenir.</li><li>Congé principal : au moins 2 semaines d’affilée, du lundi au dimanche de la semaine suivante, entre le 1er mai et le 31 octobre. Les repos (R, RF, ATT) en font partie et ne sont pas décomptés. L’appli indique s’il est posé, sans bloquer.</li><li>Délai pour poser : ${st.s ? st.s.days || R.DAYS : R.DAYS} jours. Une fois dépassé, le responsable décide de faire passer le tour.</li></ul><p class="muted">Le décompte est une estimation d’après le roulement de 14 semaines. Les CA posés avant mai 2027 n’y figurent pas.</p>`;
   function pushCard() {
     if (st.test) return '';
     if (DEMO) return '<h2>Notifications</h2><p>Dans la vraie appli, un bouton ici active « C’est ton tour » et le rappel la veille.</p>';
@@ -489,6 +508,9 @@
       pass: () => send({ type: 'pass', t: c.t, id: c.id }, 'Tour passé.'),
       clear: () => openDlg(`<h2>Annuler le passage de ${esc(nm(d.id))} ?</h2><p>Priorité ${t} : la case redevient vide et le tour revient à ${esc(nm(d.id))}.</p><div class="acts"><button class="btn go" data-act="doclear" data-t="${t}" data-id="${esc(d.id)}">Annuler ce passage</button>${CLOSE}</div>`),
       doclear: () => send({ type: 'clear', t, id: d.id }, 'Passage annulé.'),
+      myedit: () => { const x = R.find(st.s, t, d.id); openDlg(poseForm(d.id, t, `Modifier ma priorité ${t}`, x, CLOSE, 'myedit') + `<p class="muted">Actuellement : ${per(x)}. Le tour reste à toi.</p>`); wireAll($('dlgBox')); },
+      myback: () => { const x = R.find(st.s, t, d.id); openDlg(`<h2>Revenir aux dates d’avant ?</h2><p>Priorité ${t} : ${per(x.prev)} au lieu de ${per(x)}.</p><div class="acts"><button class="btn go" data-act="domyback" data-t="${t}" data-id="${esc(d.id)}">Revenir avant</button>${CLOSE}</div>`); },
+      domyback: () => { const x = R.find(st.s, t, d.id).prev; send({ type: 'myedit', t, id: d.id, a: x.a, b: x.b, rc: x.rc ? 1 : 0, ca: x.ca || 0 }, 'Dates d’avant remises.'); },
       cell: () => { const x = R.find(st.s, t, d.id); openDlg(poseForm(d.id, t, `${esc(nm(d.id))}, priorité ${t}`, x) + `<div class="acts"><button class="btn small" data-act="clear" data-t="${t}" data-id="${esc(d.id)}">Vider la case</button>${CLOSE}</div>`); wireAll($('dlgBox')); },
       xdel: () => openDlg(`<h2>Retirer ces jours ?</h2><p>${esc(nm(d.id))}, du ${short(d.a)} au ${short(d.b)}.</p><div class="acts"><button class="btn go" data-act="doxdel" data-id="${esc(d.id)}" data-a="${d.a}" data-b="${d.b}">Retirer</button>${CLOSE}</div>`),
       doxdel: () => send({ type: 'extraDel', id: d.id, a: d.a, b: d.b }, 'Jours retirés.'),

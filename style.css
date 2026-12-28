@@ -75,3 +75,5 @@ details.sug{border:1.5px solid var(--ink);border-radius:10px;margin:18px 0;paddi
 .princ{margin:4px 0 14px;padding:10px 12px;border-radius:10px;border:1px solid #e0a800;background:rgba(255,210,31,.12);max-width:560px}.princ.ok{border-color:#1b8a3a;background:rgba(27,138,58,.1)}
 /* Le message ne bloque jamais un toucher ; fenêtre ouverte : il passe en haut pour ne pas cacher ses boutons */
 #toast{pointer-events:none}body:has(#dlg:not([hidden])) #toast{bottom:auto;top:calc(16px + env(safe-area-inset-top))}
+/* Récapitulatif avant d'enregistrer (2e appui = confirmer) */
+.pose .confirm{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--now) 30%,transparent);font-weight:600}

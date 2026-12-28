@@ -7,8 +7,8 @@ test('chacun son tour', () => {
   s = R.apply(s, { type: 'pose', t: 1, id: 'B', a: '2027-08-20', b: '2027-08-25' });
   A.throws(() => R.apply(s, { type: 'pose', t: 1, id: 'B', a: '2027-09-20', b: '2027-09-25' }), /tour/);
   s = R.apply(s, { type: 'pass', t: 1, id: 'C' }); A.deepEqual(R.current(s), { t: 2, id: 'C' });
-  A.throws(() => R.apply(s, { type: 'clear', t: 1, id: 'B' }), /suivant/);
-  A.deepEqual(R.current(R.apply(s, { type: 'clear', t: 1, id: 'C' })), { t: 1, id: 'C' });
+  A.throws(() => R.apply(s, { type: 'clear', t: 1, id: 'B' }), /son-tour/);
+  A.throws(() => R.apply(s, { type: 'clear', t: 1, id: 'C' }), /son-tour/);
   A.deepEqual(R.current(R.apply(s, { type: 'clear', t: 1, id: 'B' }, true)), { t: 1, id: 'B' });
   A.equal(R.overlap(s, '2027-08-22', '2027-08-30', 'C').max, 2);
   A.throws(() => R.apply(s, { type: 'extra', id: 'Z', a: '2027-06-01', b: '2027-06-02' }), /tour/);
@@ -85,4 +85,20 @@ test('congé principal : 2 semaines civiles entre le 1er mai et le 31 octobre', 
   // hors période (fin octobre déborde en novembre)
   l = set('2027-10-25', '2027-11-07');
   A.equal(R.principal('2027', no, d => !!l[d]), null);
+});
+test('modifier ses dates seulement pendant son tour', () => {
+  let s = S(); // A a posé du 07/08 au 22/08 ; tour : B (priorité 1)
+  A.throws(() => R.apply(s, { type: 'myedit', t: 1, id: 'A', a: '2027-09-01', b: '2027-09-05' }), /son-tour/);
+  s = R.apply(s, { type: 'pose', t: 1, id: 'B', a: '2027-06-01', b: '2027-06-05' });
+  s = R.apply(s, { type: 'pass', t: 1, id: 'C' }); s = R.apply(s, { type: 'pass', t: 2, id: 'C' });
+  A.deepEqual(R.current(s), { t: 2, id: 'B' });
+  A.throws(() => R.apply(s, { type: 'myedit', t: 1, id: 'A', a: '2027-09-01', b: '2027-09-05' }), /son-tour/);
+  A.throws(() => R.apply(s, { type: 'myedit', t: 1, id: 'C', a: '2027-09-01', b: '2027-09-05' }), /son-tour/);
+  const n = R.apply(s, { type: 'myedit', t: 1, id: 'B', a: '2027-06-10', b: '2027-06-12', at: 'x' });
+  const e = R.find(n, 1, 'B');
+  A.equal(e.a, '2027-06-10'); A.deepEqual(e.prev, { a: '2027-06-01', b: '2027-06-05' });
+  A.deepEqual(R.current(n), { t: 2, id: 'B' }); A.equal(n.since, s.since); // le tour et le délai ne bougent pas
+  const back = R.apply(n, { type: 'myedit', t: 1, id: 'B', a: e.prev.a, b: e.prev.b });
+  A.equal(R.find(back, 1, 'B').a, '2027-06-01');
+  A.throws(() => R.apply(s, { type: 'myedit', t: 1, id: 'C', a: '2027-09-01', b: '2027-09-05' }, true), /action/); // priorité passée
 });

@@ -166,11 +166,21 @@
       if (!c || c.t !== x.t || c.id !== x.id) err('tour');
       if (x.type === 'pose') { checkPeriod(n, x.id, x.a, x.b); n.entries.push({ t: x.t, id: x.id, a: x.a, b: x.b, ...(x.rc ? { rc: 1 } : {}), ...(x.ca > 0 && !x.rc ? { ca: Math.min(60, Math.round(x.ca)) } : {}), at: x.at }); }
       else n.entries.push({ t: x.t, id: x.id, pass: 1, at: x.at });
-    } else if (x.type === 'clear') {
-      const e = find(n, x.t, x.id), l = last(n);
+    } else if (x.type === 'clear') { // vider une case : responsable seulement (Raph, 28 déc. : on ne touche pas aux autres hors de son tour)
+      const e = find(n, x.t, x.id);
       if (!e) err('tour');
-      if (!admin && !(l && l.t === x.t && l.id === x.id)) err('suivant');
+      if (!admin) err('son-tour');
       n.entries = n.entries.filter(k => k !== e);
+    } else if (x.type === 'myedit') {
+      // Changer les dates d'une priorité déjà posée : seulement pendant son propre tour (Raph, 28 déc. 2026), jamais une
+      // priorité passée. Les dates d'avant sont gardées dans « prev » pour pouvoir y revenir.
+      const c = current(n), e = find(n, x.t, x.id);
+      if (!admin && !(c && c.id === x.id)) err('son-tour');
+      if (!e || e.pass || (c && c.t === x.t && c.id === x.id)) err('action');
+      n.entries = n.entries.filter(k => k !== e);
+      checkPeriod(n, x.id, x.a, x.b);
+      const keep = o => ({ a: o.a, b: o.b, ...(o.rc ? { rc: 1 } : {}), ...(o.ca ? { ca: o.ca } : {}) });
+      n.entries.push({ t: x.t, id: x.id, a: x.a, b: x.b, ...(x.rc ? { rc: 1 } : {}), ...(x.ca > 0 && !x.rc ? { ca: Math.min(60, Math.round(x.ca)) } : {}), at: e.at, edited: x.at, prev: keep(e) });
     } else if (x.type === 'edit') {
       if (!admin) err('responsable');
       const e = find(n, x.t, x.id); if (!e) err('tour');

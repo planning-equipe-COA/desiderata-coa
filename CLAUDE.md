@@ -67,3 +67,15 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
   le relais), au cas où l'envoi du téléphone qui a posé ne serait pas parti.
 - iPad (se présente comme un Mac) : même conseil « écran d'accueil » que l'iPhone. Barre d'état = couleur de la priorité.
 - sw desiderata-coa-10.
+
+## Modifier ses dates seulement pendant son tour (28 déc. 2026, décision de Raph)
+- Raph : « il n'y a pas de responsable. Chacun peut modifier ses dates uniquement quand c'est son tour pour ne pas
+  supprimer les desideratas des autres. » (à la place de « revenir à une version précédente du tableau »).
+- `myedit` (logic.js, testé) : pendant SON tour, changer les dates d'une priorité déjà posée (jamais une priorité passée) ;
+  le tour et le délai ne bougent pas ; les dates d'avant sont gardées dans `prev` → bouton « Revenir avant ».
+  Écran : « Mes priorités déjà posées » dans Tour (`mineToEdit`) et « Modifier » dans Mes 5 priorités.
+- `clear` (vider une case / annuler un passage) : mode responsable seulement (avant : l'auteur pouvait annuler son
+  passage tant que le suivant n'avait pas posé, donc pendant le tour d'un autre).
+- Enregistrer = 2 appuis : le 1er affiche « Confirmer du … au … » et un rappel (« tu ne pourras changer ces dates qu'à
+  ton prochain tour »), toute modification des dates l'annule.
+- sw desiderata-coa-11.
