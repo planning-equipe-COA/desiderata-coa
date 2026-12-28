@@ -139,7 +139,13 @@
     if (!s) err('vide');
     const n = JSON.parse(JSON.stringify(s)); n.extras = n.extras || [];
     if (x.type === 'days') { if (!admin) err('responsable'); if (!(x.days >= 1 && x.days <= 30)) err('delai'); n.days = Math.round(x.days); return n; }
+    if (x.type === 'add') { // personne hors priorités : l'ordre des rangs ne bouge pas
+      if (!admin) err('responsable'); const name = String(x.id || '').trim().toUpperCase();
+      if (!name || name.length > 40 || n.people.some(q => q.id.toUpperCase() === name)) err('noms');
+      n.people.push({ id: name, name, hors: 1 }); return n;
+    }
     const p = n.people.find(q => q.id === x.id); if (!p) err('noms');
+    if (x.type === 'remove') { if (!admin) err('responsable'); if (!p.hors) err('action'); n.people = n.people.filter(q => q !== p); n.extras = n.extras.filter(e => e.id !== x.id); return n; }
     if (x.type === 'color') { if (!COLORS[x.color]) err('action'); if (n.people.some(q => q !== p && q.color === x.color)) err('couleur'); p.color = x.color; return n; }
     if (x.type === 'line') { if (x.line && !(x.line >= 1 && x.line <= 14)) err('action'); if (x.line) p.line = x.line; else delete p.line; return n; }
     if (x.type === 'pose' || x.type === 'pass') {

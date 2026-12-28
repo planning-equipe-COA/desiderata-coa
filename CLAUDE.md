@@ -20,7 +20,8 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 - Onglet « Mes congés » : vue mois et vue année, état des 5 priorités (posée, à poser, verrouillée avec le nombre de passages restants).
 - Bac à sable : 3 essais A / B / C par personne, `dsd_sand`, sur le téléphone seulement, jamais envoyés. Comparaison des essais, propositions (`suggest` : repos du roulement ÷ CA, jours à 3 COA écartés, 26 CA respectés). « Poser » préremplit le formulaire quand c'est son tour.
 - Gestes de Planning PCE (`wire`) : toucher, appui long 300 ms puis glisser, geste vif pour changer de mois. Formulaire = une seule période, toujours d'accord avec les champs de dates.
-- Hors priorités : code gardé (`HORS ; NOM`), mais **personne pour l'instant** (Raph et un collègue seront ajoutés plus tard, à sa demande).
+- Hors priorités : Réglages du responsable, « Ajouter une personne hors priorités » (`add` / `remove`), sans changer les rangs ni le délai. Raph s'y ajoute pour tester (28 déc.).
+- **Mode essai** (`st.test`) : copie du tableau en mémoire, aucune écriture (ni GitHub, ni téléphone, ni relais) ; effacé en quittant ou en rouvrant l'appli.
 
 ## Ajouts validés par Raph (28 déc. 2026)
 - **Ordre inversé aux priorités 2 et 4**, comme le tableau papier (Raph avait demandé un ordre fixe, puis est revenu dessus le même jour). La priorité 2 commence quand tout le monde a passé la première.

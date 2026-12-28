@@ -58,5 +58,11 @@ test('couleurs, délai, roulement, zone B', () => {
   A.ok(R.school('2027-07-14') && R.school('2028-02-20') && !R.school('2028-02-21') && !R.school('2027-05-05'));
   A.equal(new Set(R.COLORS.map(c => c[1])).size, 16);
 });
+test('ajouter et retirer une personne hors priorités', () => {
+  const s = S(), n = R.apply(s, { type: 'add', id: ' moi ', at: 'x' }, true); A.equal(n.people.at(-1).id, 'MOI'); A.deepEqual(R.sequence(n), R.sequence(s)); A.equal(n.since, s.since);
+  A.deepEqual(['A', 'B', 'C', 'Z'].map(i => R.colors(n)[i]), ['A', 'B', 'C', 'Z'].map(i => R.colors(s)[i]));
+  A.throws(() => R.apply(s, { type: 'add', id: 'moi' }), /responsable/); A.throws(() => R.apply(s, { type: 'add', id: 'a' }, true), /noms/);
+  A.equal(R.apply(n, { type: 'remove', id: 'MOI' }, true).people.length, 4); A.throws(() => R.apply(n, { type: 'remove', id: 'A' }, true), /action/);
+});
 test('fériés', () => { A.ok(R.holidays(2027)['2027-03-29']); A.ok(R.holidays(2028)['2028-04-17']); A.ok(R.holidays(2027)['2027-05-06']); });
 test('responsable', () => { A.throws(() => R.apply(null, { type: 'setup', state: S() }), /responsable/); });

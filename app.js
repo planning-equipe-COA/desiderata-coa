@@ -6,8 +6,8 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const load = k => { try { return localStorage.getItem('dsd_' + k); } catch (e) { return null; } };
-  const save = (k, v) => { if (DEMO) return; try { v == null ? localStorage.removeItem('dsd_' + k) : localStorage.setItem('dsd_' + k, v); } catch (e) { /* stockage plein ou bloqué */ } };
-  const st = { s: null, code: null, token: null, me: null, admin: false, tab: 'tour', busy: false, at: null, ready: false, view: 'mois', part: 'pose', who: null, look: null, tv: 'an', m: START.slice(0, 7), pm: null, n: 5, mo: '', pre: null };
+  const save = (k, v) => { if (DEMO || st.test) return; try { v == null ? localStorage.removeItem('dsd_' + k) : localStorage.setItem('dsd_' + k, v); } catch (e) { /* stockage plein ou bloqué */ } };
+  const st = { s: null, code: null, token: null, me: null, admin: false, tab: 'tour', busy: false, at: null, ready: false, view: 'mois', part: 'pose', test: false, who: null, look: null, tv: 'an', m: START.slice(0, 7), pm: null, n: 5, mo: '', pre: null };
   if (DEMO) Object.assign(st, { s: DEMO.state, me: DEMO.me, admin: true, code: 'x', ready: true });
   else {
     st.code = load('code'); st.me = load('me'); st.admin = load('admin') === '1';
@@ -48,7 +48,7 @@
     if (state && !state.people.some(p => p.id === st.look)) st.look = null;
   }
   async function sync(loud) {
-    if (DEMO || !st.code || st.busy) return;
+    if (DEMO || st.test || !st.code || st.busy) return;
     st.busy = true; $('sync').textContent = 'Vérification…';
     let changed = false;
     try {
@@ -70,7 +70,7 @@
     if (st.busy) { toast('Vérification en cours, réessaie dans un instant.'); return false; }
     st.busy = true; x.at = new Date().toISOString(); const before = turnKey();
     try {
-      if (DEMO) keep(R.apply(st.s, x, st.admin), x.at);
+      if (DEMO || st.test) keep(R.apply(st.s, x, st.admin), x.at);
       else {
         $('sync').textContent = 'Envoi…';
         if (!st.token) await connect(st.code);
@@ -100,7 +100,7 @@
   }
   async function mySub() { try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch (e) { return null; } }
   const sendSub = async sub => { await relay('/subscribe', { sub: sub.toJSON(), who: st.me ? await whoKey(st.me) : null, resp: st.admin }); save('push', String(Date.now())); };
-  async function resub() { if (DEMO || !load('push') || !st.code) return; const s = await mySub(); if (s) sendSub(s).catch(() => { /* réessai à la prochaine ouverture */ }); }
+  async function resub() { if (DEMO || st.test || !load('push') || !st.code) return; const s = await mySub(); if (s) sendSub(s).catch(() => { /* réessai à la prochaine ouverture */ }); }
   async function enablePush() {
     if (await Notification.requestPermission() !== 'granted') throw new Error('refus');
     let s = await mySub();
@@ -244,6 +244,7 @@
         else toast('Code responsable incorrect.');
       } catch (x) { toast(msg(x)); }
       if (b.isConnected) b.disabled = false;
+    } else if (f.id === 'add') { await send({ type: 'add', id: $('an').value }, 'Personne ajoutée. Elle peut choisir son nom dans « Je suis ».');
     } else if (f.id === 'delay') { await send({ type: 'days', days: +$('nd').value }, 'Délai enregistré.');
     } else if (f.id === 'paste') {
       let s; try { s = R.parsePaste($('txt').value, START, END); } catch (x) { toast(x.message === 'ligne' ? `Ligne ${x.line} à corriger : « ${x.text} »` : msg(x)); return; }
@@ -255,6 +256,7 @@
 
   // ── Écrans ──
   function hero() {
+    $('testNote').hidden = !st.test;
     const h = $('hero'), root = document.documentElement;
     if (!st.s) { h.innerHTML = '<h1>Congés 2027-2028</h1><p>Du 1er mai 2027 au 30 avril 2028, chacun son tour.</p>'; root.style.setProperty('--now', COL(1)); return; }
     const c = R.current(st.s), n = R.ranked(st.s).length;
@@ -282,7 +284,7 @@
     const l = R.last(s);
     if (l && can(l.id)) h += `<p>Dernier passage : <b>${esc(nm(l.id))}</b>, ${per(l)}.</p><button class="btn small" data-act="clear" data-t="${l.t}" data-id="${esc(l.id)}">Annuler ce passage</button>`;
     if (c) h += `<h2>Les suivants</h2><ol class="next">${R.upcoming(s, 7).slice(1).map(x => `<li><span class="rk" style="--c:${COL(x.t)}">${R.rank(s, x.id, x.t)}</span><span><b>${esc(nm(x.id))}</b><br><span class="muted">Priorité ${x.t}</span></span></li>`).join('')}</ol>
-      ${DEMO ? '' : '<div class="acts"><button class="btn" data-act="share">Prévenir la personne dont c’est le tour</button></div>'}`;
+      ${DEMO || st.test ? '' : '<div class="acts"><button class="btn" data-act="share">Prévenir la personne dont c’est le tour</button></div>'}`;
     return h;
   }
   const who = () => `<label for="me">Je suis</label><select id="me"><option value="">Choisir mon nom</option>${st.s.people.map(p => `<option value="${esc(p.id)}" ${isMe(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
@@ -324,6 +326,7 @@
     return `<div class="cnt">${['2027', '2028'].map(y => `<div><b class="${(t[y] || 0) > R.CA_MAX ? 'warn' : ''}">${t[y] || 0}</b> CA sur ${R.CA_MAX}<br><span class="muted">${y === '2027' ? 'mai à décembre 2027' : 'janvier à avril 2028'}</span></div>`).join('')}</div>`;
   }
   function status(id) {
+    if (st.s.people.find(p => p.id === id).hors) return `<h2>Hors priorités</h2><p>${R.current(st.s) ? 'Tu poseras quand les 5 tours seront finis. En attendant, le bac à sable est ouvert.' : 'Les 5 tours sont finis : pose tes jours dans l’onglet « Tour ».'}</p>`;
     const s = st.s, c = R.current(s), up = R.upcoming(s, 999);
     return `<h2>Mes 5 priorités</h2><ol class="next">${[1, 2, 3, 4, 5].map(t => {
       const e = R.find(s, t, id), i = up.findIndex(x => x.t === t && x.id === id), now = c && c.t === t && c.id === id;
@@ -393,17 +396,20 @@
   }
   const RULES = () => `<h2>Règles</h2><ul><li>5 priorités. L’ordre s’inverse aux priorités 2 et 4. La priorité 2 commence quand tout le monde a passé la première.</li><li>26 CA par année civile. Les repos et les RC ne sont pas décomptés.</li><li>Une tombée de nuit qui suit des congés en fait partie.</li><li>3 COA en congé le même jour : l’appli prévient, elle ne bloque pas.</li><li>Délai pour poser : ${st.s ? st.s.days || R.DAYS : R.DAYS} jours. Une fois dépassé, le responsable décide de faire passer le tour.</li></ul><p class="muted">Le décompte est une estimation d’après le roulement de 14 semaines. Les CA posés avant mai 2027 n’y figurent pas.</p>`;
   function pushCard() {
+    if (st.test) return '';
     if (DEMO) return '<h2>Notifications</h2><p>Dans la vraie appli, un bouton ici active « C’est ton tour » et le rappel la veille.</p>';
     const ios = /iP(hone|ad)/.test(navigator.userAgent) && !navigator.standalone;
     const why = ios ? 'Sur iPhone, ajoute d’abord l’appli à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »), puis ouvre-la depuis l’icône.' : !canPush() ? 'Ce navigateur ne permet pas les notifications.' : Notification.permission === 'denied' ? 'Les notifications sont bloquées dans les réglages du téléphone.' : !st.me && !st.admin ? 'Choisis d’abord ton nom.' : '';
     return `<h2>Notifications</h2><p>Reçois un message quand c’est ton tour, puis un rappel la veille.</p>${why ? `<p class="muted">${why}</p>` : load('push') ? '<p><b>Activées sur ce téléphone.</b></p><button class="btn small" data-act="pushoff">Désactiver</button>' : '<button class="btn go small" data-act="pushon">Activer les notifications</button>'}`;
   }
   const shareCard = () => DEMO ? '' : `<h2>Partager l’appli</h2><p>Un collègue peut scanner ce code avec l’appareil photo, ou recevoir le lien. Il lui faudra aussi le code d’équipe, à donner de vive voix.</p><img class="qr" src="qr.svg" alt="QR code vers l’appli" width="200" height="200"><p><a href="${APP_URL}">${APP_URL}</a></p><div class="acts"><button class="btn go small" data-act="shareapp">Envoyer le lien</button><button class="btn small" data-act="copyapp">Copier le lien</button></div>`;
+  const testCard = () => DEMO || st.test ? '' : '<h2>Mode essai</h2><p>Pour s’entraîner à poser sur une copie du tableau. Rien n’est envoyé et tout s’efface quand tu quittes.</p><button class="btn small" data-act="teston">Commencer un essai</button>';
+  const addForm = () => `<form id="add"><label for="an">Ajouter une personne hors priorités</label><div class="two"><input id="an" autocapitalize="characters" autocomplete="off" maxlength="40" placeholder="NOM" required><button class="btn">Ajouter</button></div></form>${st.s.people.filter(p => p.hors).map(p => `<p>${esc(p.name)} <button class="btn small" data-act="askremove" data-id="${esc(p.id)}">Retirer</button></p>`).join('')}`;
   const daysForm = () => `<form id="delay"><label for="nd">Délai pour poser, en jours</label><div class="two"><input id="nd" type="number" inputmode="numeric" min="1" max="30" value="${st.s.days || R.DAYS}" required><button class="btn">Enregistrer</button></div></form>`;
   function settings() {
-    return `<h2>Mon nom</h2>${who()}${st.me ? '<div class="acts"><button class="btn small" data-act="lines">Mon roulement</button></div>' : ''}${pushCard()}${shareCard()}<h2>Responsable</h2>${st.admin
-      ? `<p>Mode responsable activé : tu peux poser pour les autres, corriger et faire passer un tour.</p>${DEMO ? '' : '<button class="btn small" data-act="lock">Quitter le mode responsable</button>'}${daysForm()}<h2>Remplacer tout le tableau</h2>${pasteBox()}`
-      : unlock()}${RULES()}<h2>Équipe</h2><p class="muted">Les congés sont chiffrés avec le code d’équipe avant l’envoi.</p>${DEMO ? '' : '<div class="acts"><button class="btn small" data-act="sync">Vérifier maintenant</button><button class="btn small" data-act="leave">Oublier le code sur ce téléphone</button></div>'}`;
+    return `<h2>Mon nom</h2>${who()}${st.me ? '<div class="acts"><button class="btn small" data-act="lines">Mon roulement</button></div>' : ''}${testCard()}${pushCard()}${shareCard()}<h2>Responsable</h2>${st.admin
+      ? `<p>Mode responsable activé : tu peux poser pour les autres, corriger et faire passer un tour.</p>${DEMO ? '' : '<button class="btn small" data-act="lock">Quitter le mode responsable</button>'}${addForm()}${daysForm()}<h2>Remplacer tout le tableau</h2>${pasteBox()}`
+      : unlock()}${RULES()}<h2>Équipe</h2><p class="muted">Les congés sont chiffrés avec le code d’équipe avant l’envoi.</p>${DEMO || st.test ? '' : '<div class="acts"><button class="btn small" data-act="sync">Vérifier maintenant</button><button class="btn small" data-act="leave">Oublier le code sur ce téléphone</button></div>'}`;
   }
   const unlock = () => '<form id="unlock"><label for="secret">Code responsable (le même que Planning PCE)</label><input id="secret" type="password" autocomplete="off" required><div class="acts"><button class="btn">Déverrouiller</button></div></form>';
   function render() {
@@ -440,6 +446,14 @@
       colors: () => { st.pc = st.pc || seen() || st.s.people[0].id; colorDlg(); }, line: () => send({ type: 'line', id: d.id, line: +d.v }, 'Roulement enregistré.'),
       pushon: async () => { b.disabled = true; try { await enablePush(); toast('Notifications activées, un essai arrive.'); render(); } catch (x) { b.disabled = false; toast(x.message === 'refus' ? 'Notifications refusées.' : 'Le relais de notifications ne répond pas encore.'); } },
       pushoff: async () => { const s = await mySub(); save('push', null); if (s) { await relay('/unsubscribe', { endpoint: s.endpoint }).catch(() => { /* oublié au prochain envoi */ }); await s.unsubscribe().catch(() => { /* déjà fait */ }); } render(); },
+      askremove: () => openDlg(`<h2>Retirer ${esc(nm(d.id))} ?</h2><p>Ses jours hors priorités seront effacés aussi.</p><div class="acts"><button class="btn go" data-act="remove" data-id="${esc(d.id)}">Retirer</button>${CLOSE}</div>`),
+      remove: () => send({ type: 'remove', id: d.id }, 'Personne retirée.'),
+      teston: () => { if (st.busy) { toast('Vérification en cours, réessaie dans un instant.'); return; } st.test = true; st.s = JSON.parse(JSON.stringify(st.s)); sand = JSON.parse(JSON.stringify(sand)); go('tour'); toast('Mode essai : pose librement.'); },
+      testoff: () => { // retour au vrai tableau, tel qu'il était enregistré sur ce téléphone, puis vérification
+        st.test = false; st.me = load('me'); st.look = null; st.pre = null; st.at = null;
+        try { st.s = JSON.parse(load('state')); } catch (x) { st.s = null; } try { sand = JSON.parse(load('sand')) || {}; } catch (x) { sand = {}; }
+        closeDlg(); go('tour'); sync(true); toast('Essai effacé, retour au vrai tableau.');
+      },
       totour: () => go('tour'),
       use: () => { st.pre = { a: d.a, b: d.b }; go('tour'); },
       wish: () => b.closest('form').put(d.a, d.b),
