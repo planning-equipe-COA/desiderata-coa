@@ -50,6 +50,19 @@
     const n = addDays(b, 1); if (code(p.line, n) === 'TN') { o.tn = n; add(n); }
     return o;
   }
+  // Congé principal (info RH du 28 déc. 2026, transmise par Raph) : au moins 2 semaines civiles d'affilée, du lundi au
+  // dimanche de la semaine suivante, entre le 1er mai et le 31 octobre. Les repos (R, RF, TN…) peuvent en faire partie,
+  // mais il faut au moins un jour posé. Simple information. off(d) = jour non travaillé, leave(d) = jour posé.
+  function principal(y, off, leave) {
+    const last = addDays(y + '-10-31', -13);
+    let d = y + '-05-01'; while (new Date(d + 'T12:00:00Z').getUTCDay() !== 1) d = addDays(d, 1);
+    for (; d <= last; d = addDays(d, 7)) {
+      let ok = true, any = false;
+      for (let i = 0; i < 14 && ok; i++) { const x = addDays(d, i); if (leave(x)) any = true; else if (!off(x)) ok = false; }
+      if (ok && any) return { a: d, b: addDays(d, 13) };
+    }
+    return null;
+  }
   // Vacances scolaires zone B (Aix-Marseille), jours inclus. Source : service-public.gouv.fr, F31952, lu le 28 déc. 2026
   const SCOLAIRE = [['2027-05-01', '2027-05-02'], ['2027-05-06', '2027-05-09'], ['2027-07-03', '2027-09-01'], ['2027-10-23', '2027-11-07'], ['2027-12-18', '2028-01-02'], ['2028-02-05', '2028-02-20'], ['2028-04-08', '2028-04-23']];
   const school = d => SCOLAIRE.some(([a, b]) => a <= d && d <= b);
@@ -202,5 +215,5 @@
     r[addDays(e, 1)] = 'Lundi de Pâques'; r[addDays(e, 39)] = 'Ascension'; r[addDays(e, 50)] = 'Lundi de Pentecôte';
     return r;
   }
-  return { SCOLAIRE, school, COLORS, colors, DAYS, limit, TOURS, CA_MAX, COA_MAX, code, count, totals, runs, mine, stretch, suggest, tap, isDate, addDays, span, ranked, rank, sequence, find, current, upcoming, periods, offOn, overlap, last, apply, parsePaste, holidays };
+  return { principal, SCOLAIRE, school, COLORS, colors, DAYS, limit, TOURS, CA_MAX, COA_MAX, code, count, totals, runs, mine, stretch, suggest, tap, isDate, addDays, span, ranked, rank, sequence, find, current, upcoming, periods, offOn, overlap, last, apply, parsePaste, holidays };
 });

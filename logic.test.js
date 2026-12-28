@@ -66,3 +66,23 @@ test('ajouter et retirer une personne hors priorités', () => {
 });
 test('fériés', () => { A.ok(R.holidays(2027)['2027-03-29']); A.ok(R.holidays(2028)['2028-04-17']); A.ok(R.holidays(2027)['2027-05-06']); });
 test('responsable', () => { A.throws(() => R.apply(null, { type: 'setup', state: S() }), /responsable/); });
+
+test('congé principal : 2 semaines civiles entre le 1er mai et le 31 octobre', () => {
+
+  const set = (a, b) => { const o = {}; for (let d = a; d <= b; d = R.addDays(d, 1)) o[d] = 1; return o; };
+  const no = () => false;
+  // lundi 5 juillet → dimanche 18 juillet 2027
+  let l = set('2027-07-05', '2027-07-18');
+  A.deepEqual(R.principal('2027', no, d => !!l[d]), { a: '2027-07-05', b: '2027-07-18' });
+  // un jour manque, pas couvert par un repos
+  l = set('2027-07-05', '2027-07-17');
+  A.equal(R.principal('2027', no, d => !!l[d]), null);
+  // le dimanche manquant est un repos : OK
+  A.ok(R.principal('2027', d => d === '2027-07-18', d => !!l[d]));
+  // pas du lundi au dimanche
+  l = set('2027-07-07', '2027-07-20');
+  A.equal(R.principal('2027', no, d => !!l[d]), null);
+  // hors période (fin octobre déborde en novembre)
+  l = set('2027-10-25', '2027-11-07');
+  A.equal(R.principal('2027', no, d => !!l[d]), null);
+});

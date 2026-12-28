@@ -36,6 +36,12 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 - **Roulement** : chacun choisit sa ligne (Réglages, « Mon roulement »). Mi-temps : pas de ligne, nombre de CA saisi à la main (`ca`).
 - **Notifications** : `notif/worker.js`, relais Cloudflare séparé, espace KV `SUBS`, Cron `0 8 * * *`. Message au seul téléphone concerné, rappel la veille et le jour même, une alerte au responsable après le délai. Le relais ne reçoit que des empreintes. Adresse attendue : `NOTIF_URL` dans app.js. Test : `node --test notif/worker.test.mjs`.
 
+## Congé principal (28 déc. 2026, info RH transmise par Raph)
+- Au moins 2 semaines civiles d'affilée (lundi → dimanche de la semaine suivante) entre le 1er mai et le 31 octobre.
+  Raph a confirmé : **R, RF et ATT restent non décomptés** (décompte inchangé) et la règle est une **simple information**.
+- `Regles.principal(année, off, leave)` (testé) ; `principalLine` sous les compteurs de Mes congés (vrais desiderata et
+  bac à sable) : « fait, du … au … » en vert, « pas encore posé » en jaune ; ligne ajoutée aux Règles (Réglages).
+
 ## Lien avec Planning PCE (28 déc. 2026, demandé par Raph)
 - Mes congés (mes desiderata, mon propre nom) : carte « Planning PCE » (`planningCard`), « Mettre dans Planning PCE » ouvre
   `PLANNING_URL?desi=1`, « Retirer de Planning PCE » `?desi=0`. C'est Planning qui lit `desiderata.enc` (même code d'équipe)
@@ -47,5 +53,6 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 - À confirmer : deux dates raturées du tableau papier (rangs 3 et 4) ; une seule période par priorité.
 - En ligne (Pages activé), tableau créé par Raph depuis son iPhone. Reste : contrôler les deux dates, donner l'adresse à l'équipe, créer le relais Cloudflare (notifications).
 - Notifications : Raph s'en occupera chez lui.
+- Congé principal ajouté (sw desiderata-coa-8).
 - Lien Planning PCE fait (sw desiderata-coa-7) : à tester sur iPhone avec de vrais congés posés.
 - Sur Mac : coller `notif/worker.js` dans Cloudflare. Sur iPhone : tester l'appui long, le glisser et la notification en vrai.

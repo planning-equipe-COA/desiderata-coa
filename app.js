@@ -335,8 +335,15 @@
   // ── Mes congés ──
   function counters(id, extra) {
     const p = st.s.people.find(x => x.id === id); const t = R.totals(st.s, id);
-    if (!p.line) return `<p class="muted">${t['2027'] || t['2028'] ? `CA indiqués à la main : ${t['2027'] || 0} en 2027, ${t['2028'] || 0} en 2028. ` : ''}Sans ton roulement, pas de décompte ni de propositions. À mi-temps, indique toi-même le nombre de CA en posant.</p><button class="btn small" data-act="lines">Renseigner mon roulement</button>`; R.runs(extra).forEach(r => { const k = R.count(st.s, id, r.a, r.b); for (const y in k.ca) t[y] = (t[y] || 0) + k.ca[y]; });
-    return `<div class="cnt">${['2027', '2028'].map(y => `<div><b class="${(t[y] || 0) > R.CA_MAX ? 'warn' : ''}">${t[y] || 0}</b> CA sur ${R.CA_MAX}<br><span class="muted">${y === '2027' ? 'mai à décembre 2027' : 'janvier à avril 2028'}</span></div>`).join('')}</div>`;
+    if (!p.line) return `<p class="muted">${t['2027'] || t['2028'] ? `CA indiqués à la main : ${t['2027'] || 0} en 2027, ${t['2028'] || 0} en 2028. ` : ''}Sans ton roulement, pas de décompte ni de propositions. À mi-temps, indique toi-même le nombre de CA en posant.</p><button class="btn small" data-act="lines">Renseigner mon roulement</button>${principalLine(id, extra)}`; R.runs(extra).forEach(r => { const k = R.count(st.s, id, r.a, r.b); for (const y in k.ca) t[y] = (t[y] || 0) + k.ca[y]; });
+    return `<div class="cnt">${['2027', '2028'].map(y => `<div><b class="${(t[y] || 0) > R.CA_MAX ? 'warn' : ''}">${t[y] || 0}</b> CA sur ${R.CA_MAX}<br><span class="muted">${y === '2027' ? 'mai à décembre 2027' : 'janvier à avril 2028'}</span></div>`).join('')}</div>${principalLine(id, extra)}`;
+  }
+  // Congé principal 2027 (info RH) : 2 semaines civiles d'affilée entre le 1er mai et le 31 octobre — simple information
+  function principalLine(id, extra) {
+    const p = st.s.people.find(x => x.id === id), own = Object.assign(R.mine(st.s, id), extra || {});
+    const off = d => !!p.line && /^(RF?|TN)$/.test(R.code(p.line, d));
+    const r = R.principal('2027', off, d => !!own[d]);
+    return `<p class="princ ${r ? 'ok' : ''}"><b>Congé principal 2027 : ${r ? `fait, du ${fr(r.a, { weekday: 'short', day: 'numeric', month: 'short' })} au ${fr(r.b, { weekday: 'short', day: 'numeric', month: 'short' })}` : 'pas encore posé'}</b><br><span class="muted">2 semaines du lundi au dimanche de la semaine suivante, entre le 1er mai et le 31 octobre. Les repos du roulement en font partie.</span></p>`;
   }
   function status(id) {
     if (st.s.people.find(p => p.id === id).hors) return `<h2>Hors priorités</h2><p>${R.current(st.s) ? 'Tu poseras quand les 5 tours seront finis. En attendant, le bac à sable est ouvert.' : 'Les 5 tours sont finis : pose tes jours dans l’onglet « Tour ».'}</p>`;
@@ -408,7 +415,7 @@
     const v = s && !s.entries.some(e => e.t > 1) ? s.people.map(p => { const e = R.find(s, 1, p.id), l = p.line ? ` [L${p.line}]` : ''; return p.hors ? `HORS ; ${p.name}${l}` : e && !e.pass ? `${p.name}${l} ; ${dmy(e.a)} ; ${dmy(e.b)}` : p.name + l; }).join('\n') : '';
     return `<form id="paste"><label for="txt">Un nom par ligne, dans l’ordre des rangs</label><textarea id="txt" spellcheck="false" placeholder="NOM ; 07/08/2027 ; 22/08/2027&#10;NOM SANS DATE&#10;HORS ; NOM">${esc(v)}</textarea><div class="acts"><button class="btn go">Vérifier</button></div></form>`;
   }
-  const RULES = () => `<h2>Règles</h2><ul><li>5 priorités. L’ordre s’inverse aux priorités 2 et 4. La priorité 2 commence quand tout le monde a passé la première.</li><li>26 CA par année civile. Les repos et les RC ne sont pas décomptés.</li><li>Une tombée de nuit qui suit des congés en fait partie.</li><li>3 COA en congé le même jour : l’appli prévient, elle ne bloque pas.</li><li>Délai pour poser : ${st.s ? st.s.days || R.DAYS : R.DAYS} jours. Une fois dépassé, le responsable décide de faire passer le tour.</li></ul><p class="muted">Le décompte est une estimation d’après le roulement de 14 semaines. Les CA posés avant mai 2027 n’y figurent pas.</p>`;
+  const RULES = () => `<h2>Règles</h2><ul><li>5 priorités. L’ordre s’inverse aux priorités 2 et 4. La priorité 2 commence quand tout le monde a passé la première.</li><li>26 CA par année civile. Les repos et les RC ne sont pas décomptés.</li><li>Une tombée de nuit qui suit des congés en fait partie.</li><li>3 COA en congé le même jour : l’appli prévient, elle ne bloque pas.</li><li>Congé principal : au moins 2 semaines d’affilée, du lundi au dimanche de la semaine suivante, entre le 1er mai et le 31 octobre. Les repos (R, RF, ATT) en font partie et ne sont pas décomptés. L’appli indique s’il est posé, sans bloquer.</li><li>Délai pour poser : ${st.s ? st.s.days || R.DAYS : R.DAYS} jours. Une fois dépassé, le responsable décide de faire passer le tour.</li></ul><p class="muted">Le décompte est une estimation d’après le roulement de 14 semaines. Les CA posés avant mai 2027 n’y figurent pas.</p>`;
   function pushCard() {
     if (st.test) return '';
     if (DEMO) return '<h2>Notifications</h2><p>Dans la vraie appli, un bouton ici active « C’est ton tour » et le rappel la veille.</p>';
