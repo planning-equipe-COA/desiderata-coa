@@ -17,6 +17,7 @@
   const COL = t => `var(--t${t})`;
   const swatch = id => { const c = R.COLORS[R.colors(st.s)[id]]; return `<i class="sw" style="--p:${c ? c[1] : '#888'}"></i>`; };
   const APP_URL = 'https://planning-equipe-coa.github.io/desiderata-coa/';
+  const PLANNING_URL = 'https://planning-equipe-coa.github.io/horaires/'; // Planning PCE : ?desi=1 reprend, ?desi=0 retire
   const NOTIF_URL = 'https://desiderata-coa-notif.k8ggjsddnp.workers.dev'; // relais notif/worker.js, à créer par Raph
   const nm = id => { const p = st.s.people.find(x => x.id === id); return p ? p.name : id; };
   const fr = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', Object.assign({ timeZone: 'UTC' }, o));
@@ -377,7 +378,7 @@
     if (try_) h += `<p class="muted">Teste librement : rien n’est envoyé, toi seul vois ces essais, sur ce téléphone.</p>${sel('trial', [[0, 'Essai A'], [1, 'Essai B'], [2, 'Essai C']], b.cur)}`;
     h += counters(id, t) + sel('view', [['mois', 'Mois'], ['an', 'Année']], st.view);
     h += st.view === 'an' ? yearGrid(id, on) : `${try_ ? '<p class="muted hint">Touche un jour pour l’ajouter ou le retirer. Appui long puis glisser pour plusieurs jours.</p>' : ''}<div class="pick" id="myMonth">${monthGrid(id, st.m, on, try_)}</div><p class="muted">Petit chiffre en haut : collègues déjà en congé. Lettre : ton roulement prévu. ${LEGEND}</p>`;
-    if (!try_) return h + status(id) + sugBox(id, 'sand') + palette(id);
+    if (!try_) return h + status(id) + planningCard(id) + sugBox(id, 'sand') + palette(id);
     h += sugBox(id, 'sand');
     const q = trialStats(id, t);
     h += `<h2>Périodes de l’essai ${'ABC'[b.cur]}</h2>${q.l.length ? `<ol class="next">${q.l.map(r => { const k = R.count(st.s, id, r.a, r.b), x = R.stretch(st.s, id, r.a, r.b, t), v = R.overlap(st.s, r.a, r.b, id).max;
@@ -386,6 +387,9 @@
     if (all.filter(x => x.l.length).length > 1) h += `<h2>Comparer mes essais</h2><table class="cmp"><thead><tr><th>Essai</th><th>CA</th><th>Plus long repos</th><th>Jours à 3 COA</th></tr></thead><tbody>${all.map((x, i) => `<tr><th scope="row">${'ABC'[i]}</th><td>${x.ca === null ? '?' : x.ca}</td><td>${x.best} j</td><td class="${x.z ? 'warn' : ''}">${x.z}</td></tr>`).join('')}</tbody></table>`;
     return h;
   }
+  // Lien avec Planning PCE (28 déc. 2026, demandé) : Planning lit lui-même desiderata.enc (même code d'équipe) ;
+  // ces boutons l'ouvrent sur l'onglet Congés pour reprendre (?desi=1) ou retirer (?desi=0) mes congés.
+  const planningCard = id => DEMO || st.test || !isMe(id) ? '' : `<h2>Planning PCE</h2><p>Une fois tes congés validés, mets-les dans l’onglet Congés de Planning PCE. En cas de changement, recommence : les anciens jours sont remplacés.</p><div class="acts"><button class="btn go small" data-act="planin">Mettre dans Planning PCE</button><button class="btn small" data-act="planout">Retirer de Planning PCE</button></div><p class="muted">Sur iPhone, si Planning s’ouvre dans Safari, ouvre-le plutôt depuis son icône : onglet Congés, « Reprendre mes desiderata ».</p>`;
   // Mes desiderata s'ouvre sur le mois de la première période posée
   function showMine() { const l = st.s && seen() && st.part === 'pose' ? Object.keys(R.mine(st.s, seen())).sort() : []; if (l.length) st.m = l[0].slice(0, 7); }
   function wireAll(root) {
@@ -487,6 +491,8 @@
         if (!navigator.share) { act.copyapp(); return; }
         try { await navigator.share({ title: 'Desiderata COA', text: 'Desiderata COA, pour poser nos congés 2027-2028 chacun à son tour. Ouvre le lien dans Safari ou Chrome, puis ajoute l’appli à ton écran d’accueil.', url: APP_URL }); } catch (x) { if (x.name !== 'AbortError') act.copyapp(); }
       },
+      planin: () => { window.open(PLANNING_URL + '?desi=1', '_blank', 'noopener'); },
+      planout: () => { window.open(PLANNING_URL + '?desi=0', '_blank', 'noopener'); },
       copyapp: async () => { try { await navigator.clipboard.writeText(APP_URL); toast('Lien copié : colle-le dans un message.'); } catch (x) { toast('Copie impossible : appuie longtemps sur le lien.'); } },
       print: () => window.print(),
       lock: () => { st.admin = false; save('admin', null); render(); resub(); },

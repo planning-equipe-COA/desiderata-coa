@@ -36,9 +36,16 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 - **Roulement** : chacun choisit sa ligne (Réglages, « Mon roulement »). Mi-temps : pas de ligne, nombre de CA saisi à la main (`ca`).
 - **Notifications** : `notif/worker.js`, relais Cloudflare séparé, espace KV `SUBS`, Cron `0 8 * * *`. Message au seul téléphone concerné, rappel la veille et le jour même, une alerte au responsable après le délai. Le relais ne reçoit que des empreintes. Adresse attendue : `NOTIF_URL` dans app.js. Test : `node --test notif/worker.test.mjs`.
 
+## Lien avec Planning PCE (28 déc. 2026, demandé par Raph)
+- Mes congés (mes desiderata, mon propre nom) : carte « Planning PCE » (`planningCard`), « Mettre dans Planning PCE » ouvre
+  `PLANNING_URL?desi=1`, « Retirer de Planning PCE » `?desi=0`. C'est Planning qui lit `desiderata.enc` (même code d'équipe)
+  et pose mes périodes dans son onglet Congés ; rien n'est écrit ici. Planning a aussi « Ouvrir Desiderata ».
+- Sur iPhone, un lien ouvre Safari, pas l'icône Planning : passer par Planning (icône) → Congés → « Reprendre mes desiderata ».
+
 ## Point du 28 déc. 2026
 - Fait : appli complète, testée (règles, gestes, plusieurs téléphones simulés, faux GitHub, relais simulé).
 - À confirmer : deux dates raturées du tableau papier (rangs 3 et 4) ; une seule période par priorité.
 - En ligne (Pages activé), tableau créé par Raph depuis son iPhone. Reste : contrôler les deux dates, donner l'adresse à l'équipe, créer le relais Cloudflare (notifications).
 - Notifications : Raph s'en occupera chez lui.
+- Lien Planning PCE fait (sw desiderata-coa-7) : à tester sur iPhone avec de vrais congés posés.
 - Sur Mac : coller `notif/worker.js` dans Cloudflare. Sur iPhone : tester l'appui long, le glisser et la notification en vrai.
