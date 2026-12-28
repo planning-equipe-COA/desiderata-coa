@@ -110,6 +110,7 @@
       s = await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(k + '==='.slice((k.length + 3) % 4)), c => c.charCodeAt(0)) });
     }
     await sendSub(s); await relay('/test', { endpoint: s.endpoint });
+    pushTurn(); // relais tout neuf : lui donner le tour en cours (ignoré s'il le connaît déjà)
   }
 
   // ── Fenêtre ──

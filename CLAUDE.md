@@ -52,7 +52,7 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 - Fait : appli complète, testée (règles, gestes, plusieurs téléphones simulés, faux GitHub, relais simulé).
 - À confirmer : deux dates raturées du tableau papier (rangs 3 et 4) ; une seule période par priorité.
 - En ligne (Pages activé), tableau créé par Raph depuis son iPhone. Reste : contrôler les deux dates, donner l'adresse à l'équipe, créer le relais Cloudflare (notifications).
-- Notifications : Raph s'en occupera chez lui.
+- Notifications : installation du relais commencée avec Raph sur Mac (28 déc. au soir). À l'activation, l'appli donne le tour en cours au relais (sw desiderata-coa-9).
 - Congé principal ajouté (sw desiderata-coa-8).
 - Lien Planning PCE fait (sw desiderata-coa-7) : à tester sur iPhone avec de vrais congés posés.
 - Sur Mac : coller `notif/worker.js` dans Cloudflare. Sur iPhone : tester l'appui long, le glisser et la notification en vrai.
