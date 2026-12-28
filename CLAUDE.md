@@ -25,6 +25,9 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 ## Ajouts validés par Raph (28 déc. 2026)
 - **Ordre inversé aux priorités 2 et 4**, comme le tableau papier (Raph avait demandé un ordre fixe, puis est revenu dessus le même jour). La priorité 2 commence quand tout le monde a passé la première.
 - **Palette** : 16 couleurs, une seule personne par couleur choisie (`color`), couleur par défaut sinon (`colors`). Utilisée dans Équipe (barres par jour, noms à toucher pour isoler quelqu'un) et dans Tableau.
+- **Équipe** : vue Année par défaut (barres de couleur, toucher un mois pour l'ouvrir) ou Mois. « Changer les couleurs » : le responsable pour tous, les autres pour eux.
+- **Responsable sans être dans la liste** : « Voir les congés de » dans Mes congés (`st.look`, sans toucher à « Je suis »).
+- **Partager l'appli** (Réglages) : lien et `qr.svg` (`python3 dev/qr.py`), car une appli installée n'a pas le bouton Partager de Safari.
 - **Délai** : 5 jours par défaut (`days`, réglable par le responsable), compté depuis `since`. Jamais de passage automatique : le responsable décide.
 - **Vacances scolaires zone B** : `SCOLAIRE`, source service-public.gouv.fr F31952.
 - **Roulement** : chacun choisit sa ligne (Réglages, « Mon roulement »). Mi-temps : pas de ligne, nombre de CA saisi à la main (`ca`).
@@ -34,4 +37,5 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 - Fait : appli complète, testée (règles, gestes, plusieurs téléphones simulés, faux GitHub, relais simulé).
 - À confirmer : deux dates raturées du tableau papier (rangs 3 et 4) ; une seule période par priorité.
 - En ligne (Pages activé), tableau créé par Raph depuis son iPhone. Reste : contrôler les deux dates, donner l'adresse à l'équipe, créer le relais Cloudflare (notifications).
+- Notifications : Raph s'en occupera chez lui.
 - Sur Mac : coller `notif/worker.js` dans Cloudflare. Sur iPhone : tester l'appui long, le glisser et la notification en vrai.

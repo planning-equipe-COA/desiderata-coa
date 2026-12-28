@@ -7,7 +7,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const load = k => { try { return localStorage.getItem('dsd_' + k); } catch (e) { return null; } };
   const save = (k, v) => { if (DEMO) return; try { v == null ? localStorage.removeItem('dsd_' + k) : localStorage.setItem('dsd_' + k, v); } catch (e) { /* stockage plein ou bloqué */ } };
-  const st = { s: null, code: null, token: null, me: null, admin: false, tab: 'tour', busy: false, at: null, ready: false, view: 'mois', part: 'pose', who: null, m: START.slice(0, 7), pm: null, n: 5, mo: '', pre: null };
+  const st = { s: null, code: null, token: null, me: null, admin: false, tab: 'tour', busy: false, at: null, ready: false, view: 'mois', part: 'pose', who: null, look: null, tv: 'an', m: START.slice(0, 7), pm: null, n: 5, mo: '', pre: null };
   if (DEMO) Object.assign(st, { s: DEMO.state, me: DEMO.me, admin: true, code: 'x', ready: true });
   else {
     st.code = load('code'); st.me = load('me'); st.admin = load('admin') === '1';
@@ -16,11 +16,14 @@
   }
   const COL = t => `var(--t${t})`;
   const swatch = id => { const c = R.COLORS[R.colors(st.s)[id]]; return `<i class="sw" style="--p:${c ? c[1] : '#888'}"></i>`; };
+  const APP_URL = 'https://planning-equipe-coa.github.io/desiderata-coa/';
   const NOTIF_URL = 'https://desiderata-coa-notif.k8ggjsddnp.workers.dev'; // relais notif/worker.js, à créer par Raph
   const nm = id => { const p = st.s.people.find(x => x.id === id); return p ? p.name : id; };
   const fr = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', Object.assign({ timeZone: 'UTC' }, o));
   const short = d => d.slice(8) + '/' + d.slice(5, 7);
   const per = e => e.pass ? 'Passe son tour' : `${short(e.a)} au ${short(e.b)}/${e.b.slice(0, 4)}${e.rc ? ' (RC)' : ''}`;
+  // Personne affichée dans « Mes congés » : moi, ou celle que regarde le responsable (sans devenir « Je suis »)
+  const seen = () => (st.admin && st.look) || st.me;
   const isMe = id => st.me === id;
   const can = id => st.admin || isMe(id);
   const ERR = {
@@ -42,6 +45,7 @@
   function keep(state, at) {
     st.s = state; st.at = at; st.ready = true; save('state', JSON.stringify(state));
     if (state && st.me && !state.people.some(p => p.id === st.me)) { st.me = null; save('me', null); }
+    if (state && !state.people.some(p => p.id === st.look)) st.look = null;
   }
   async function sync(loud) {
     if (DEMO || !st.code || st.busy) return;
@@ -295,6 +299,12 @@
       <div class="scroll"><table class="tbl"><thead><tr><th class="name">Nom</th>${ts.map(t => `<th style="--c:${COL(t)}">Priorité ${t}</th>`).join('')}<th style="--c:var(--t0)">Hors priorités</th></tr></thead><tbody>${s.people.map(row).join('')}</tbody></table></div>
       ${DEMO ? '' : '<div class="acts"><button class="btn" data-act="print">Imprimer ou PDF</button></div>'}`;
   }
+  function teamYear() {
+    const s = st.s, col = R.colors(s);
+    return `<div class="year">${MONTHS.map(m => `<button type="button" class="mini tm" data-act="tgoto" data-m="${m}" aria-label="Ouvrir ${mName(m)}"><b>${mName(m)}</b>${days(m, (d, css) => {
+      const off = R.offOn(s, d).filter(i => !st.who || st.who === i), n = R.offOn(s, d).length;
+      return `<span class="${HOL[d] ? 'f' : ''} ${R.school(d) ? 'sco' : ''} ${n >= R.COA_MAX ? 'full' : ''}" style="${css}">${+d.slice(8)}<em>${off.map(i => `<i style="--p:${R.COLORS[col[i]][1]}"></i>`).join('')}</em></span>`; })}</button>`).join('')}</div>`;
+  }
   function cal() {
     const s = st.s, hol = Object.assign({}, R.holidays(2027), R.holidays(2028)), col = R.colors(s); let h = '', d = s.start;
     while (d <= s.end) {
@@ -303,9 +313,9 @@
         const off = R.offOn(s, d), n = off.length;
         g += `<button class="d t ${hol[d] ? 'f' : ''} ${R.school(d) ? 'sco' : ''} ${n >= 4 ? 'over' : ''}" ${g ? '' : `style="grid-column:${lead + 1}"`} data-act="day" data-d="${d}" aria-label="${fr(d, { day: 'numeric', month: 'long' })}, ${n} en congé">${+d.slice(8)}${n ? `<u class="${n >= R.COA_MAX ? 'full' : ''}">${n}</u>` : ''}<em>${off.map(i => `<i class="${st.who && st.who !== i ? 'dim' : ''}" style="--p:${R.COLORS[col[i]][1]}"></i>`).join('')}</em></button>`;
       }
-      h += `<section class="month"><h3>${fr(m + '-01', { month: 'long', year: 'numeric' })}</h3><div class="days">${[...'LMMJVSD'].map(x => `<i>${x}</i>`).join('')}${g}</div></section>`;
+      h += `<section class="month" data-month="${m}"><h3>${fr(m + '-01', { month: 'long', year: 'numeric' })}</h3><div class="days">${[...'LMMJVSD'].map(x => `<i>${x}</i>`).join('')}${g}</div></section>`;
     }
-    return `<h2>Qui est en congé</h2><p class="muted noprint">Touche un nom pour ne voir que lui, ou un jour pour voir les noms.</p><div class="names">${s.people.map(p => `<button type="button" data-act="who" data-id="${esc(p.id)}" aria-pressed="${st.who === p.id}">${swatch(p.id)}${esc(p.name)}</button>`).join('')}</div><p class="muted">${LEGEND} Chiffre : nombre de COA en congé, rouge à partir de 3. Case bordée de rouge : 4 ou plus.</p><div class="months">${h}</div>`;
+    return `<h2>Qui est en congé</h2><p class="muted noprint">Touche un nom pour ne voir que lui, puis touche-le encore pour revoir tout le monde.</p><div class="names">${s.people.map(p => `<button type="button" data-act="who" data-id="${esc(p.id)}" aria-pressed="${st.who === p.id}">${swatch(p.id)}${esc(p.name)}</button>`).join('')}</div>${st.admin || st.me ? `<div class="acts noprint"><button class="btn small" data-act="colors">${st.admin ? 'Changer les couleurs' : 'Changer ma couleur'}</button></div>` : ''}${sel('tv', [['mois', 'Mois'], ['an', 'Année']], st.tv)}<p class="muted">${LEGEND} ${st.tv === 'an' ? 'Date en rouge : 3 COA ou plus en congé. Touche un mois pour l’ouvrir.' : 'Chiffre : nombre de COA en congé, rouge à partir de 3. Case bordée de rouge : 4 ou plus. Touche un jour pour voir les noms.'}</p>${st.tv === 'an' ? teamYear() : `<div class="months">${h}</div>`}`;
   }
   // ── Mes congés ──
   function counters(id, extra) {
@@ -323,9 +333,14 @@
   // Palette : chacun sa couleur, celles des autres sont marquées prises
   function palette(id) {
     const s = st.s, col = R.colors(s), own = s.people.find(p => p.id === id);
-    return `<h2>Ma couleur</h2><p class="muted">Elle te représente dans le calendrier de l’équipe et le tableau.</p><div class="pal">${R.COLORS.map(([n, h], i) => {
+    return `<h2>${isMe(id) ? 'Ma couleur' : 'Couleur de ' + esc(nm(id))}</h2><p class="muted">Elle sert dans le calendrier de l’équipe et le tableau.</p><div class="pal">${R.COLORS.map(([n, h], i) => {
       const by = s.people.find(p => p.id !== id && p.color === i);
-      return `<button type="button" style="--p:${h}" data-act="color" data-v="${i}" ${by ? 'disabled' : ''} aria-pressed="${col[id] === i}" aria-label="${n}${by ? ', prise par ' + esc(by.name) : ''}"><i></i>${by ? esc(by.name.slice(0, 9)) : n}</button>`; }).join('')}</div>${own.color == null ? '<p class="muted">Couleur donnée par défaut : touche celle que tu veux garder.</p>' : ''}`;
+      return `<button type="button" style="--p:${h}" data-act="color" data-id="${esc(id)}" data-v="${i}" ${by ? 'disabled' : ''} aria-pressed="${col[id] === i}" aria-label="${n}${by ? ', prise par ' + esc(by.name) : ''}"><i></i>${by ? esc(by.name.slice(0, 9)) : n}</button>`; }).join('')}</div>${own.color == null ? '<p class="muted">Couleur donnée par défaut : touche celle à garder.</p>' : ''}`;
+  }
+  // Responsable : la couleur de n'importe qui ; les autres : la leur
+  function colorDlg() {
+    const id = st.admin ? st.pc : st.me;
+    openDlg(`${st.admin ? `<label for="pc">COA</label><select id="pc">${st.s.people.map(p => `<option value="${esc(p.id)}" ${p.id === id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}${palette(id)}<div class="acts">${CLOSE}</div>`);
   }
   const monday = () => { const d = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }); return R.addDays(d, -((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7)); };
   const week = (l, d) => [0, 1, 2, 3, 4, 5, 6].map(i => R.code(l, R.addDays(d, i))).join(' ');
@@ -338,11 +353,12 @@
     return { l, ca: k[0] ? k.reduce((a, x) => a + x.n, 0) : l.length ? null : 0, best: Math.max(0, ...l.map(r => R.stretch(st.s, id, r.a, r.b, t).n)), z };
   }
   const sel = (act, list, v) => `<div class="seg" role="group">${list.map(([k, n]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${String(k) === String(v)}">${n}</button>`).join('')}</div>`;
+  const lookSel = id => `<label for="look">Voir les congés de</label><select id="look"><option value="">Choisir un COA</option>${st.s.people.map(p => `<option value="${esc(p.id)}" ${id === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
   function moi() {
-    const id = st.me; if (!id) return `<h2>Mes congés</h2>${who()}<p class="muted">Choisis ton nom pour voir tes congés et ouvrir ton bac à sable.</p>`;
+    const id = seen(), pick = st.admin ? lookSel(id) : ''; if (!id) return `<h2>Mes congés</h2>${st.admin ? `${pick}<p class="muted">Choisis un COA pour voir ses congés au mois ou à l’année, sa couleur et le bac à sable.</p>` : `${who()}<p class="muted">Choisis ton nom pour voir tes congés, ta couleur et ton bac à sable.</p>`}`;
     const try_ = st.part === 'sand', b = box(id), t = try_ ? trial(id) : {}, on = d => t[d];
     const c = R.current(st.s), turn = c && c.id === id;
-    let h = `<h2>${esc(nm(id))}</h2>${sel('part', [['pose', 'Mes desiderata'], ['sand', 'Bac à sable']], st.part)}`;
+    let h = `${pick}<h2 class="who">${esc(nm(id))}</h2>${sel('part', [['pose', 'Mes desiderata'], ['sand', 'Bac à sable']], st.part)}`;
     if (try_) h += `<p class="muted">Teste librement : rien n’est envoyé, toi seul vois ces essais, sur ce téléphone.</p>${sel('trial', [[0, 'Essai A'], [1, 'Essai B'], [2, 'Essai C']], b.cur)}`;
     h += counters(id, t) + sel('view', [['mois', 'Mois'], ['an', 'Année']], st.view);
     h += st.view === 'an' ? yearGrid(id, on) : `${try_ ? '<p class="muted hint">Touche un jour pour l’ajouter ou le retirer. Appui long puis glisser pour plusieurs jours.</p>' : ''}<div class="pick" id="myMonth">${monthGrid(id, st.m, on, try_)}</div><p class="muted">Petit chiffre en haut : collègues déjà en congé. Lettre : ton roulement prévu. ${LEGEND}</p>`;
@@ -358,17 +374,17 @@
     return h;
   }
   // Mes desiderata s'ouvre sur le mois de la première période posée
-  function showMine() { const l = st.s && st.me && st.part === 'pose' ? Object.keys(R.mine(st.s, st.me)).sort() : []; if (l.length) st.m = l[0].slice(0, 7); }
+  function showMine() { const l = st.s && seen() && st.part === 'pose' ? Object.keys(R.mine(st.s, seen())).sort() : []; if (l.length) st.m = l[0].slice(0, 7); }
   function wireAll(root) {
     root.querySelectorAll('form.pose[data-id]').forEach(wireForm);
     const el = root.querySelector('#myMonth'); if (!el) return;
     const step = n => { st.m = shiftMonth(st.m, n); render(); };
     const no = () => { /* consultation : rien à poser */ };
     if (st.part !== 'sand') { wire(el, { tap: no, range: no, month: step }); return; }
-    const own = d => tourOf(st.me, d) !== null;
+    const own = d => tourOf(seen(), d) !== null;
     wire(el, { month: step,
-      tap: d => { if (own(d)) { toast('Ce jour est déjà posé pour de vrai.'); return; } setDays(st.me, d, d, !trial(st.me)[d]); render(); },
-      range: (a, b, first) => { setDays(st.me, a, b, !trial(st.me)[first]); render(); } });
+      tap: d => { if (own(d)) { toast('Ce jour est déjà posé pour de vrai.'); return; } setDays(seen(), d, d, !trial(seen())[d]); render(); },
+      range: (a, b, first) => { setDays(seen(), a, b, !trial(seen())[first]); render(); } });
   }
   function pasteBox() {
     const s = st.s, dmy = d => `${short(d)}/${d.slice(0, 4)}`;
@@ -382,9 +398,10 @@
     const why = ios ? 'Sur iPhone, ajoute d’abord l’appli à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »), puis ouvre-la depuis l’icône.' : !canPush() ? 'Ce navigateur ne permet pas les notifications.' : Notification.permission === 'denied' ? 'Les notifications sont bloquées dans les réglages du téléphone.' : !st.me && !st.admin ? 'Choisis d’abord ton nom.' : '';
     return `<h2>Notifications</h2><p>Reçois un message quand c’est ton tour, puis un rappel la veille.</p>${why ? `<p class="muted">${why}</p>` : load('push') ? '<p><b>Activées sur ce téléphone.</b></p><button class="btn small" data-act="pushoff">Désactiver</button>' : '<button class="btn go small" data-act="pushon">Activer les notifications</button>'}`;
   }
+  const shareCard = () => DEMO ? '' : `<h2>Partager l’appli</h2><p>Un collègue peut scanner ce code avec l’appareil photo, ou recevoir le lien. Il lui faudra aussi le code d’équipe, à donner de vive voix.</p><img class="qr" src="qr.svg" alt="QR code vers l’appli" width="200" height="200"><p><a href="${APP_URL}">${APP_URL}</a></p><div class="acts"><button class="btn go small" data-act="shareapp">Envoyer le lien</button><button class="btn small" data-act="copyapp">Copier le lien</button></div>`;
   const daysForm = () => `<form id="delay"><label for="nd">Délai pour poser, en jours</label><div class="two"><input id="nd" type="number" inputmode="numeric" min="1" max="30" value="${st.s.days || R.DAYS}" required><button class="btn">Enregistrer</button></div></form>`;
   function settings() {
-    return `<h2>Mon nom</h2>${who()}${st.me ? '<div class="acts"><button class="btn small" data-act="lines">Mon roulement</button></div>' : ''}${pushCard()}<h2>Responsable</h2>${st.admin
+    return `<h2>Mon nom</h2>${who()}${st.me ? '<div class="acts"><button class="btn small" data-act="lines">Mon roulement</button></div>' : ''}${pushCard()}${shareCard()}<h2>Responsable</h2>${st.admin
       ? `<p>Mode responsable activé : tu peux poser pour les autres, corriger et faire passer un tour.</p>${DEMO ? '' : '<button class="btn small" data-act="lock">Quitter le mode responsable</button>'}${daysForm()}<h2>Remplacer tout le tableau</h2>${pasteBox()}`
       : unlock()}${RULES()}<h2>Équipe</h2><p class="muted">Les congés sont chiffrés avec le code d’équipe avant l’envoi.</p>${DEMO ? '' : '<div class="acts"><button class="btn small" data-act="sync">Vérifier maintenant</button><button class="btn small" data-act="leave">Oublier le code sur ce téléphone</button></div>'}`;
   }
@@ -407,26 +424,28 @@
 
   // ── Actions ──
   $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { st.tab = b.dataset.tab; st.pre = null; if (st.tab === 'moi') showMine(); render(); if (scrollY > $('top').offsetHeight) scrollTo(0, $('top').offsetHeight); } });
-  document.addEventListener('change', e => { if (e.target.id === 'me') { st.me = e.target.value || null; save('me', st.me); showMine(); render(); resub(); } if (e.target.id === 'mo') { st.mo = e.target.value; render(); } });
+  document.addEventListener('change', e => { if (e.target.id === 'me') { st.me = e.target.value || null; save('me', st.me); showMine(); render(); resub(); } if (e.target.id === 'look') { st.look = e.target.value || null; showMine(); render(); } if (e.target.id === 'pc') { st.pc = e.target.value; colorDlg(); } if (e.target.id === 'mo') { st.mo = e.target.value; render(); } });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const d = b.dataset, t = +d.t, c = st.s && R.current(st.s);
     const go = tab => { st.tab = tab; render(); scrollTo(0, 0); };
     const act = {
       part: () => { st.part = d.v; if (d.v === 'pose') showMine(); render(); }, view: () => { st.view = d.v; render(); }, n: () => { st.n = +d.v; render(); },
-      trial: () => { box(st.me).cur = +d.v; keepSand(); render(); },
+      trial: () => { box(seen()).cur = +d.v; keepSand(); render(); },
       goto: () => { st.m = d.m; st.view = 'mois'; render(); },
       who: () => { st.who = st.who === d.id ? null : d.id; const y = scrollY; render(); scrollTo(0, y); },
-      color: () => send({ type: 'color', id: st.me, color: +d.v }, 'Couleur enregistrée.'),
-      lines: () => lines(st.me), line: () => send({ type: 'line', id: d.id, line: +d.v }, 'Roulement enregistré.'),
+      color: () => send({ type: 'color', id: d.id, color: +d.v }, 'Couleur enregistrée.'),
+      lines: () => lines(st.tab === 'moi' ? seen() : st.me),
+      tv: () => { st.tv = d.v; render(); }, tgoto: () => { st.tv = 'mois'; render(); document.querySelector(`[data-month="${d.m}"]`).scrollIntoView(); },
+      colors: () => { st.pc = st.pc || seen() || st.s.people[0].id; colorDlg(); }, line: () => send({ type: 'line', id: d.id, line: +d.v }, 'Roulement enregistré.'),
       pushon: async () => { b.disabled = true; try { await enablePush(); toast('Notifications activées, un essai arrive.'); render(); } catch (x) { b.disabled = false; toast(x.message === 'refus' ? 'Notifications refusées.' : 'Le relais de notifications ne répond pas encore.'); } },
       pushoff: async () => { const s = await mySub(); save('push', null); if (s) { await relay('/unsubscribe', { endpoint: s.endpoint }).catch(() => { /* oublié au prochain envoi */ }); await s.unsubscribe().catch(() => { /* déjà fait */ }); } render(); },
       totour: () => go('tour'),
       use: () => { st.pre = { a: d.a, b: d.b }; go('tour'); },
       wish: () => b.closest('form').put(d.a, d.b),
-      sadd: () => { setDays(st.me, d.a, d.b, true); st.m = d.a.slice(0, 7); st.view = 'mois'; render(); $('myMonth').scrollIntoView({ block: 'center' }); toast('Ajouté à ton essai.'); },
-      sdel: () => { setDays(st.me, d.a, d.b, false); render(); },
-      sclear: () => { const x = box(st.me); x.t[x.cur] = {}; keepSand(); render(); },
+      sadd: () => { setDays(seen(), d.a, d.b, true); st.m = d.a.slice(0, 7); st.view = 'mois'; render(); $('myMonth').scrollIntoView({ block: 'center' }); toast('Ajouté à ton essai.'); },
+      sdel: () => { setDays(seen(), d.a, d.b, false); render(); },
+      sclear: () => { const x = box(seen()); x.t[x.cur] = {}; keepSand(); render(); },
       setup: () => send({ type: 'setup', state: st.draft, replace: 1 }, 'Tableau enregistré.').then(ok => { if (ok) { st.tab = 'table'; render(); } }),
       askpass: () => openDlg(`<h2>Passer la priorité ${c.t} de ${esc(nm(c.id))} ?</h2><p>Aucune date ne sera posée et ce sera à la personne suivante.</p><div class="acts"><button class="btn go" data-act="pass">Passer ce tour</button>${CLOSE}</div>`),
       pass: () => send({ type: 'pass', t: c.t, id: c.id }, 'Tour passé.'),
@@ -437,15 +456,20 @@
       doxdel: () => send({ type: 'extraDel', id: d.id, a: d.a, b: d.b }, 'Jours retirés.'),
       day: () => { const o = R.periods(st.s).filter(x => x.a <= d.d && d.d <= x.b); openDlg(`<h2>${fr(d.d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h2>${o.length ? `<ul class="plain">${o.map(x => `<li>${swatch(x.id)}<b>${esc(nm(x.id))}</b>, ${per(x)}</li>`).join('')}</ul>` : '<p>Personne n’a posé ce jour.</p>'}<div class="acts">${CLOSE}</div>`); },
       share: async () => {
-        const text = `${nm(c.id)}, c’est ton tour de poser tes congés 2027-2028 (priorité ${c.t}) : ${location.origin + location.pathname}`;
+        const text = `${nm(c.id)}, c’est ton tour de poser tes congés 2027-2028 (priorité ${c.t}) : ${APP_URL}`;
         try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Message copié.'); } } catch (x) { if (x.name !== 'AbortError') toast('Le message n’a pas pu être préparé.'); }
       },
+      shareapp: async () => {
+        if (!navigator.share) { act.copyapp(); return; }
+        try { await navigator.share({ title: 'Desiderata COA', text: 'Desiderata COA, pour poser nos congés 2027-2028 chacun à son tour. Ouvre le lien dans Safari ou Chrome, puis ajoute l’appli à ton écran d’accueil.', url: APP_URL }); } catch (x) { if (x.name !== 'AbortError') act.copyapp(); }
+      },
+      copyapp: async () => { try { await navigator.clipboard.writeText(APP_URL); toast('Lien copié : colle-le dans un message.'); } catch (x) { toast('Copie impossible : appuie longtemps sur le lien.'); } },
       print: () => window.print(),
       lock: () => { st.admin = false; save('admin', null); render(); resub(); },
       sync: () => sync(true),
       leave: async () => { if (load('push')) { const s = await mySub(); if (s) { await relay('/unsubscribe', { endpoint: s.endpoint }).catch(() => { /* */ }); await s.unsubscribe().catch(() => { /* */ }); } } ['push', 'code', 'state', 'me', 'admin', 'sand'].forEach(k => save(k, null)); Object.assign(st, { code: null, token: null, s: null, me: null, admin: false, at: null, ready: false, tab: 'tour' }); sand = {}; render(); }
-    }[d.act];
-    if (act) act();
+    };
+    if (act[d.act]) act[d.act]();
   });
   if (DEMO) { $('demoNote').hidden = false; st.s.since = st.s.since || new Date().toISOString(); }
   render(); sync();
