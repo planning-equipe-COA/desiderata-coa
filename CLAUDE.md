@@ -56,3 +56,14 @@ Travailler avec Raph : français, court, étape par étape, une vérification «
 - Congé principal ajouté (sw desiderata-coa-8).
 - Lien Planning PCE fait (sw desiderata-coa-7) : à tester sur iPhone avec de vrais congés posés.
 - Sur Mac : rien en attente (recoller `notif/worker.js` seulement s'il change). Sur iPhone : tester l'appui long et le glisser en vrai.
+
+## Relecture du 28 déc. 2026 au soir (Mac, demandée par Raph)
+- Tout relu (logic, app, team, relais) et testé dans un navigateur avec un faux tableau (aperçu) : poser, passer, annuler,
+  chevauchement, bac à sable, propositions, Tableau, Équipe, gestes (toucher, appui long + glisser, geste vif). 11 tests OK.
+- Corrigé : le message du bas (`#toast`) recouvrait les boutons des fenêtres et bloquait le toucher pendant 4,5 s
+  (ex. « Passer ce tour » juste après un enregistrement) → `pointer-events:none`, et en haut quand une fenêtre est ouverte.
+- Corrigé : erreurs `action` et `vide` affichaient « Pas de connexion » → vrais messages.
+- Notifications plus sûres : chaque téléphone abonné qui voit le tour changer le redonne au relais (doublons ignorés par
+  le relais), au cas où l'envoi du téléphone qui a posé ne serait pas parti.
+- iPad (se présente comme un Mac) : même conseil « écran d'accueil » que l'iPhone. Barre d'état = couleur de la priorité.
+- sw desiderata-coa-10.

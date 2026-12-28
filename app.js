@@ -32,7 +32,8 @@
     dates: 'Indique une date de début et une date de fin.', ordre: 'La fin est avant le début.', 'hors-periode': 'Les dates doivent aller du 1er mai 2027 au 30 avril 2028.',
     couleur: 'Cette couleur vient d’être prise. Choisis-en une autre.', delai: 'Le délai doit être de 1 à 30 jours.',
     deja: 'Cette personne a déjà posé des jours dans cette période.', code: 'Code d’équipe incorrect.', cle: 'GitHub refuse la clé de l’équipe. Préviens le responsable.',
-    depot: 'Le dépôt des données est introuvable.', conflit: 'Quelqu’un a enregistré en même temps. Réessaie.', responsable: 'Réservé au responsable.', noms: 'La liste des noms est vide ou contient un doublon.'
+    depot: 'Le dépôt des données est introuvable.', conflit: 'Quelqu’un a enregistré en même temps. Réessaie.', responsable: 'Réservé au responsable.', noms: 'La liste des noms est vide ou contient un doublon.',
+    action: 'Action impossible : le tableau a peut-être changé. Vérifie et réessaie.', vide: 'Le tableau n’est pas encore créé.'
   };
   const msg = e => ERR[e.message] || 'Pas de connexion. Rien n’a été enregistré, réessaie.';
   let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; }, 4500); };
@@ -57,7 +58,7 @@
       const cur = await T.readWithKey(T.PLAN_FILE, st.token);
       const at = cur && T.envelopeAt(cur.text);
       if (!cur) { changed = !st.ready; st.ready = true; st.s = null; }
-      else if (at !== st.at || !st.s) { keep(await T.decrypt(cur.text, st.code), at); changed = true; }
+      else if (at !== st.at || !st.s) { const was = turnKey(); keep(await T.decrypt(cur.text, st.code), at); changed = true; if (load('push') && was !== turnKey()) pushTurn(); }
       $('sync').textContent = 'À jour, ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     } catch (e) {
       if (e.message === 'code') { st.code = null; save('code', null); changed = true; }
@@ -275,6 +276,7 @@
     if (!st.s) { h.innerHTML = '<h1>Congés 2027-2028</h1><p>Du 1er mai 2027 au 30 avril 2028, chacun son tour.</p>'; root.style.setProperty('--now', COL(1)); return; }
     const c = R.current(st.s), n = R.ranked(st.s).length;
     root.style.setProperty('--now', COL(c ? c.t : 0));
+    const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = ['#d9dcd6', '#a9d08e', '#9bc2e6', '#ffe94d', '#f4a460', '#c39bd3'][c ? c.t : 0];
     if (!c) { h.innerHTML = '<h1>Les 5 priorités sont posées</h1><p>Chacun peut encore poser des jours hors priorités.</p>'; return; }
     const r = R.rank(st.s, c.id, c.t), done = R.sequence(st.s).filter(x => x.t === c.t);
     h.innerHTML = `<p class="pre">${isMe(c.id) ? 'C’est ton tour' : 'C’est au tour de'}</p><h1>${esc(nm(c.id))}</h1><p>Priorité ${c.t}, rang ${r} sur ${n}${deadline()}</p>
@@ -420,7 +422,7 @@
   function pushCard() {
     if (st.test) return '';
     if (DEMO) return '<h2>Notifications</h2><p>Dans la vraie appli, un bouton ici active « C’est ton tour » et le rappel la veille.</p>';
-    const ios = /iP(hone|ad)/.test(navigator.userAgent) && !navigator.standalone;
+    const ios = (/iP(hone|ad)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && !navigator.standalone;
     const why = ios ? 'Sur iPhone, ajoute d’abord l’appli à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »), puis ouvre-la depuis l’icône.' : !canPush() ? 'Ce navigateur ne permet pas les notifications.' : Notification.permission === 'denied' ? 'Les notifications sont bloquées dans les réglages du téléphone.' : !st.me && !st.admin ? 'Choisis d’abord ton nom.' : '';
     return `<h2>Notifications</h2><p>Reçois un message quand c’est ton tour, puis un rappel la veille.</p>${why ? `<p class="muted">${why}</p>` : load('push') ? '<p><b>Activées sur ce téléphone.</b></p><button class="btn small" data-act="pushoff">Désactiver</button>' : '<button class="btn go small" data-act="pushon">Activer les notifications</button>'}`;
   }
